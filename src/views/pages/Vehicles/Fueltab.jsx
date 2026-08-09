@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { getFuelLogs, addFuelLog, deleteFuelLog } from '../../../services/Vehicleservice'
+import ExcelJS from 'exceljs'
+import { saveAs } from 'file-saver'
 
 const T = {
   navy:         '#0f1629',
@@ -31,6 +33,7 @@ const Icon = ({ name, size = 16, color = 'currentColor' }) => {
     droplet: 'M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z',
     rupee:   'M6 3h12M6 8h12M15 21L9 8m0 0h1.5a4.5 4.5 0 0 1 0 9H9l6 4',
     gauge:   'M12 2a10 10 0 1 0 10 10M12 12l4-4',
+    download:'M12 3v12m0 0l-4-4m4 4l4-4M5 21h14',
   }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -189,6 +192,47 @@ const FuelTab = ({ vehicleId, vehicleType }) => {
     finally { setDelId(null) }
   }
 
+  const handleExport = async () => {
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('Fuel Logs')
+
+    sheet.columns = [
+      { header: 'Date', key: 'date', width: 12 },
+      { header: 'Litres', key: 'liters', width: 10 },
+      { header: 'Rate/L (₹)', key: 'rate', width: 12 },
+      { header: 'Total Cost (₹)', key: 'totalCost', width: 14 },
+      { header: odometerLabel, key: 'odometer', width: 14 },
+      { header: 'Filled By', key: 'filledBy', width: 16 },
+      { header: 'Notes', key: 'notes', width: 24 },
+    ]
+
+    sheet.getRow(1).font = { bold: true }
+    sheet.getRow(1).fill = {
+      type: 'pattern', pattern: 'solid',
+      fgColor: { argb: 'FFF1F5F9' },
+    }
+
+    logs.forEach(l => {
+      sheet.addRow({
+        date: new Date(l.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+        liters: Number(l.liters || 0),
+        rate: Number(l.costPerLiter || 0),
+        totalCost: Number(l.totalCost || 0),
+        odometer: vehicleType === 'hitachi' ? (l.odometerHours ?? '') : (l.odometerKm ?? ''),
+        filledBy: l.filledBy || '',
+        notes: l.notes || '',
+      })
+    })
+
+    sheet.getColumn('rate').numFmt = '₹#,##0.00'
+    sheet.getColumn('totalCost').numFmt = '₹#,##0.00'
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    const blob = new Blob([buffer], { type: 'application/octet-stream' })
+    const filename = `fuel-logs-${new Date().toISOString().slice(0, 10)}.xlsx`
+    saveAs(blob, filename)
+  }
+
   // Totals
   const totalLiters = logs.reduce((s, l) => s + Number(l.liters || 0), 0)
   const totalCost   = logs.reduce((s, l) => s + Number(l.totalCost || 0), 0)
@@ -218,17 +262,22 @@ const FuelTab = ({ vehicleId, vehicleType }) => {
       )}
 
       {/* Toolbar */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Icon name="droplet" size={14} color={T.textMuted} />
-          <span style={{ fontSize:13, color:T.textMuted }}>
-            <strong style={{ color:T.textPrimary }}>{logs.length}</strong>
+          <span style={{ fontSize: 13, color: T.textMuted }}>
+            <strong style={{ color: T.textPrimary }}>{logs.length}</strong>
             {' '}fuel log{logs.length !== 1 ? 's' : ''}
           </span>
         </div>
-        <Btn onClick={() => setModal(true)}>
-          <Icon name="plus" size={13} color={T.white} /> Add fuel log
-        </Btn>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Btn variant="secondary" onClick={handleExport} disabled={logs.length === 0}>
+            <Icon name="download" size={13} color={T.textSecond} /> Export to Excel
+          </Btn>
+          <Btn onClick={() => setModal(true)}>
+            <Icon name="plus" size={13} color={T.white} /> Add fuel log
+          </Btn>
+        </div>
       </div>
 
       {/* Loading */}

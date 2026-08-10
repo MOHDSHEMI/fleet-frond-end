@@ -171,7 +171,7 @@ const EMPTY = {
 }
 
 /* ── MaintenanceTab ── */
-const MaintenanceTab = ({ vehicleId, vehicleType }) => {
+const MaintenanceTab = ({ vehicleId, vehicleType,month }) => {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
@@ -181,11 +181,11 @@ const MaintenanceTab = ({ vehicleId, vehicleType }) => {
   const [delId,   setDelId]   = useState(null)
 
   const load = async () => {
-    try { setLoading(true); setRecords(await getMaintenance(vehicleId)) }
+    try { setLoading(true); setRecords(await getMaintenance(vehicleId, month)) }
     catch { setError('Failed to load maintenance records.') }
     finally { setLoading(false) }
   }
-  useEffect(() => { load() }, [vehicleId])
+  useEffect(() => { load() }, [vehicleId, month])
 
   const field = (k) => ({
     value: form[k],
@@ -239,11 +239,11 @@ const MaintenanceTab = ({ vehicleId, vehicleType }) => {
 
       {/* Toolbar */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Icon name="tool" size={14} color={T.textMuted} />
-          <span style={{ fontSize:13, color:T.textMuted }}>
-            <strong style={{ color:T.textPrimary }}>{records.length}</strong>
-            {' '}record{records.length !== 1 ? 's' : ''}
+          <span style={{ fontSize: 13, color: T.textMuted }}>
+            <strong style={{ color: T.textPrimary }}>{records.length}</strong>
+            {' '}record{records.length !== 1 ? 's' : ''} this month
           </span>
         </div>
         <Btn onClick={() => setModal(true)}>
@@ -277,14 +277,14 @@ const MaintenanceTab = ({ vehicleId, vehicleType }) => {
                 </thead>
                 <tbody>
                   {records.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ padding:'40px 20px', textAlign:'center' }}>
-                        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:8 }}>
-                          <Icon name="tool" size={28} color={T.border} />
-                          <span style={{ fontSize:13, color:T.textMuted }}>No maintenance records yet</span>
-                        </div>
-                      </td>
-                    </tr>
+                      <tr>
+                        <td colSpan={7} style={{ padding: '40px 20px', textAlign: 'center' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                            <Icon name="tool" size={28} color={T.border} />
+                            <span style={{ fontSize: 13, color: T.textMuted }}>No maintenance records for this month</span>
+                          </div>
+                        </td>
+                      </tr>
                   ) : records.map((r, i) => (
                     <tr key={r.id}
                       style={{ background: i % 2 === 0 ? T.white : `${T.slateLight}80` }}

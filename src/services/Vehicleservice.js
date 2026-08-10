@@ -25,7 +25,8 @@ export const addFuelLog    = (id, dto) => api.post(`/vehicles/${id}/fuel`, dto).
 export const deleteFuelLog = (logId)   => api.delete(`/vehicles/fuel/${logId}`).then(r => r.data)
 
 // ── Maintenance ───────────────────────────────────────
-export const getMaintenance   = (id)      => api.get(`/vehicles/${id}/maintenance`).then(r => r.data)
+export const getMaintenance = (id, month) =>
+  api.get(`/vehicles/${id}/maintenance`, { params: month ? { month } : {} }).then(r => r.data)
 export const addMaintenance   = (id, dto) => api.post(`/vehicles/${id}/maintenance`, dto).then(r => r.data)
 export const deleteMaintenance= (recId)   => api.delete(`/vehicles/maintenance/${recId}`).then(r => r.data)
 

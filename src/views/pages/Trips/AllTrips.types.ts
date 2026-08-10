@@ -68,8 +68,8 @@ export interface VehicleTrip {
 
 export interface GetAllTripsFilters {
   month?: string        // 'YYYY-MM'
-  vehicleId?: string
-  partyId?: string
+  vehicleIds?: string | string[]
+  partyIds?: string | string[]
   workType?: WorkType
 }
 
@@ -101,8 +101,8 @@ export type UpdateTripDto = Partial<
 /** Controlled filter-bar state (all string-typed for form inputs). */
 export interface TripFilters {
   month: string
-  vehicleId: string
-  partyId: string
+  vehicleIds: string[]
+  partyIds: string[]
   workType: '' | WorkType
 }
 

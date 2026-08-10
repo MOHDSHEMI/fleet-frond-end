@@ -256,6 +256,87 @@ const selectStyle: CSSProperties = {
     outline: 'none', fontFamily: 'inherit', cursor: 'pointer', minWidth: 150,
 }
 
+/* ── MULTI-SELECT — checkbox dropdown, chip-count trigger ── */
+interface MultiSelectProps {
+    label: string
+    options: { id: string; label: string }[]
+    selected: string[]
+    onChange: (ids: string[]) => void
+    placeholder?: string
+}
+
+const MultiSelect: FC<MultiSelectProps> = ({ label, options, selected, onChange, placeholder = 'All' }) => {
+    const [open, setOpen] = useState(false)
+    const ref = React.useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        const onDocClick = (e: MouseEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+        }
+        document.addEventListener('mousedown', onDocClick)
+        return () => document.removeEventListener('mousedown', onDocClick)
+    }, [])
+
+    const toggle = (id: string) => {
+        onChange(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id])
+    }
+
+    const triggerLabel =
+        selected.length === 0 ? placeholder :
+            selected.length === 1 ? (options.find(o => o.id === selected[0])?.label || '1 selected') :
+                `${selected.length} selected`
+
+    return (
+        <div ref={ref} style={{ position: 'relative' }}>
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                style={{
+                    ...selectStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    minWidth: 160, textAlign: 'left', color: selected.length ? T.textPrimary : T.textMuted,
+                }}
+            >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerLabel}</span>
+                <Icon name="filter" size={11} color={T.textMuted} style={{ marginLeft: 6 }} />
+            </button>
+
+            {open && (
+                <div style={{
+                    position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 20,
+                    minWidth: 220, maxHeight: 260, overflowY: 'auto',
+                    background: T.white, border: `1px solid ${T.border}`, borderRadius: 8,
+                    boxShadow: '0 8px 24px rgba(15,22,41,0.12)', padding: 6,
+                }}>
+                    {selected.length > 0 && (
+                        <button type="button" onClick={() => onChange([])}
+                            style={{
+                                width: '100%', textAlign: 'left', padding: '6px 8px', fontSize: 12,
+                                color: T.blue, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600,
+                            }}>
+                            Clear ({selected.length})
+                        </button>
+                    )}
+                    {options.length === 0 && (
+                        <div style={{ padding: '6px 8px', fontSize: 12, color: T.textMuted }}>No {label.toLowerCase()}</div>
+                    )}
+                    {options.map(opt => (
+                        <label key={opt.id} style={{
+                            display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
+                            borderRadius: 5, cursor: 'pointer', fontSize: 13, color: T.textPrimary,
+                        }}
+                            onMouseEnter={e => (e.currentTarget.style.background = T.slateLight)}
+                            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                            <input type="checkbox" checked={selected.includes(opt.id)} onChange={() => toggle(opt.id)}
+                                style={{ cursor: 'pointer' }} />
+                            {opt.label}
+                        </label>
+                    ))}
+                </div>
+            )}
+        </div>
+    )
+}
+
 const TABLE_HEIGHT = 480
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -276,7 +357,7 @@ const AllTrips: FC = () => {
     const [loading, setLoading] = useState<boolean>(true)
     const [error, setError] = useState<string>('')
 
-    const [filters, setFilters] = useState<TripFilters>({ month: '', vehicleId: '', partyId: '', workType: '' })
+    const [filters, setFilters] = useState<TripFilters>({ month: '', vehicleIds: [], partyIds: [], workType: '' })
 
     const [modal, setModal] = useState<boolean>(false)
     const [saving, setSaving] = useState<boolean>(false)
@@ -295,9 +376,12 @@ const AllTrips: FC = () => {
     const load = async (overrideFilters?: TripFilters): Promise<void> => {
         try {
             setLoading(true)
-            const cleaned = Object.fromEntries(
-                Object.entries(overrideFilters ?? filters).filter(([, v]) => v !== '')
-            ) as Record<string, string>
+            const f = overrideFilters ?? filters
+            const cleaned: Record<string, string> = {}
+            if (f.month) cleaned.month = f.month
+            if (f.vehicleIds.length) cleaned.vehicleId = f.vehicleIds.join(',')
+            if (f.partyIds.length) cleaned.partyId = f.partyIds.join(',')
+            if (f.workType) cleaned.workType = f.workType
             setTrips(await getAllTrips(cleaned))
             setError('')
         } catch {
@@ -327,7 +411,7 @@ const AllTrips: FC = () => {
 
     const applyFilters = () => load()
     const clearFilters = () => {
-        const empty: TripFilters = { month: '', vehicleId: '', partyId: '', workType: '' }
+        const empty: TripFilters = { month: '', vehicleIds: [], partyIds: [], workType: '' }
         setFilters(empty)
         load(empty)
     }
@@ -467,23 +551,23 @@ const AllTrips: FC = () => {
                 </Field>
 
                 <Field label="Vehicle">
-                    <select style={selectStyle} value={filters.vehicleId}
-                        onChange={e => setFilters(f => ({ ...f, vehicleId: e.target.value }))}>
-                        <option value="">All Vehicles</option>
-                        {vehicles.map(v => (
-                            <option key={v.id} value={v.id}>{v.name || v.regNo || v.id}</option>
-                        ))}
-                    </select>
+                    <MultiSelect
+                        label="Vehicles"
+                        options={vehicles.map(v => ({ id: v.id, label: v.name || v.regNo || v.id }))}
+                        selected={filters.vehicleIds}
+                        onChange={ids => setFilters(f => ({ ...f, vehicleIds: ids }))}
+                        placeholder="All Vehicles"
+                    />
                 </Field>
 
                 <Field label="Party">
-                    <select style={selectStyle} value={filters.partyId}
-                        onChange={e => setFilters(f => ({ ...f, partyId: e.target.value }))}>
-                        <option value="">All Parties</option>
-                        {parties.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
+                    <MultiSelect
+                        label="Parties"
+                        options={parties.map(p => ({ id: p.id, label: p.name }))}
+                        selected={filters.partyIds}
+                        onChange={ids => setFilters(f => ({ ...f, partyIds: ids }))}
+                        placeholder="All Parties"
+                    />
                 </Field>
 
                 <Field label="Work Type">

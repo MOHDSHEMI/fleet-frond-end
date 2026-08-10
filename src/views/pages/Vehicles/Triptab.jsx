@@ -78,7 +78,7 @@ const fmt = (n) =>
 const EMPTY_LORRY = {
   tripDate: '', slipNo: '', leadKm: '',
   rateType: 'km', kmDriven: '', rentPerKm: '',
-  tonnage: '', rentPerTonnage: '',
+  tonnage: '', rentPerTonnage: '', bata: '', diesel: '',
   otherExpense: '', notes: '', partyId: '', site: '',
 }
 const EMPTY_HITACHI = {
@@ -110,11 +110,11 @@ const inputStyle = (readOnly) => ({
 /* ─────────────────────────────────────────────────────────────
    STAT PILL  — summary totals at the bottom
 ───────────────────────────────────────────────────────────── */
-const StatPill = ({ icon, label, value, accent }) => (
+const StatPill = ({ icon, label, value, accent, style: sx }) => (
   <div style={{
     display: 'flex', alignItems: 'center', gap: 8,
     padding: '10px 16px', borderRadius: 8, background: accent + '12',
-    border: `1px solid ${accent}30`
+    border: `1px solid ${accent}30`, ...sx,
   }}>
     <Icon name={icon} size={14} color={accent} />
     <span style={{ fontSize: 12, color: T.textMuted }}>{label}</span>
@@ -276,6 +276,8 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
         rentPerKm: t.rentPerKm ?? '',
         tonnage: t.tonnage ?? '',
         rentPerTonnage: t.rentPerTonnage ?? '',
+        bata: t.bata ?? '',
+        diesel: t.diesel ?? '',
         otherExpense: t.otherExpense ?? '',
         notes: t.notes || '',
         partyId: t.partyId || t.party?.id || '',
@@ -321,15 +323,13 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
   }
 
   const handleExport = async () => {
-    console.log("clciked");
-
     if (!trips.length) return
 
     const wb = new ExcelJS.Workbook()
     const ws = wb.addWorksheet(isLorry ? 'Lorry Trips' : 'Hitachi Trips')
 
     const columns = isLorry
-      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'RENT', 'OTHER EXP', 'NOTES']
+      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'RENT', 'BATA', 'DIESEL', 'OTHER EXP', 'NOTES']
       : ['DATE', 'PARTY', 'SITE', 'WORK TYPE', 'START HR', 'CLOSE HR', 'HOURS', 'INCOME', 'BATA', 'DIESEL', 'NOTES']
 
     // Title row — driver / vehicle label, bold + centered, merged across all columns
@@ -349,6 +349,8 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
     const moneyFmt = '_ * #,##0.00_ ;_ * -#,##0.00_ ;_ * "-"??_ ;_ @_ '
     const startDataRow = 3
 
+    // Lorry money columns: RENT(9) BATA(10) DIESEL(11) OTHER EXP(12)
+    // Hitachi money columns: INCOME(8) BATA(9) DIESEL(10)
     trips.forEach(t => {
       const row = isLorry
         ? [
@@ -359,7 +361,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
           t.income ?? (t.rateType === 'tonnage'
             ? (t.tonnage && t.rentPerTonnage ? Number(t.tonnage) * Number(t.rentPerTonnage) : '')
             : (t.kmDriven && t.rentPerKm ? Number(t.kmDriven) * Number(t.rentPerKm) : '')),
-          t.otherExpense ?? '', t.notes || '',
+          t.bata ?? '', t.diesel ?? '', t.otherExpense ?? '', t.notes || '',
         ]
         : [
           new Date(t.tripDate), t.party?.name || '', t.site || '', t.workType || '',
@@ -368,7 +370,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
         ]
       const r = ws.addRow(row)
       r.getCell(1).numFmt = 'mm-dd-yy'
-      const moneyCols = isLorry ? [9, 10] : [8, 9, 10]
+      const moneyCols = isLorry ? [9, 10, 11, 12] : [8, 9, 10]
       moneyCols.forEach(ci => { r.getCell(ci).numFmt = moneyFmt })
     })
 
@@ -382,16 +384,29 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
       `=SUM(${ws.getColumn(colIdx).letter}${startDataRow}:${ws.getColumn(colIdx).letter}${lastDataRow})`
 
     if (isLorry) {
-      const totalsRow = ws.addRow(['', '', '', '', '', '', '', '', { formula: sumCol(9) }, { formula: sumCol(10) }, 'TOTAL'])
+      // RENT(9) BATA(10) DIESEL(11) OTHER EXP(12)
+      const totalsRow = ws.addRow([
+        '', '', '', '', '', '', '', '',
+        { formula: sumCol(9) },
+        { formula: sumCol(10) },
+        { formula: sumCol(11) },
+        { formula: sumCol(12) },
+        'TOTAL',
+      ])
       totalsRow.eachCell(c => { c.font = { bold: true }; c.numFmt = moneyFmt })
 
-      // BALANCE = RENT total - OTHER EXPENSE total
-      const incomeCell = `${ws.getColumn(9).letter}${totalsRow.number}`
-      const expCell = `${ws.getColumn(10).letter}${totalsRow.number}`
-      const balRow = ws.addRow(['', '', '', '', '', '', '', 'BALANCE', { formula: `=${incomeCell}-${expCell}` }])
-      balRow.getCell(9).font = { bold: true }
-      balRow.getCell(9).numFmt = moneyFmt
-      balRow.getCell(8).font = { bold: true }
+      // BALANCE = RENT total - (BATA + DIESEL + OTHER EXPENSE totals)
+      const rentCell = `${ws.getColumn(9).letter}${totalsRow.number}`
+      const bataCell = `${ws.getColumn(10).letter}${totalsRow.number}`
+      const dieselCell = `${ws.getColumn(11).letter}${totalsRow.number}`
+      const expCell = `${ws.getColumn(12).letter}${totalsRow.number}`
+      const balRow = ws.addRow([
+        '', '', '', '', '', '', '', '', '', '', 'BALANCE',
+        { formula: `=${rentCell}-(${bataCell}+${dieselCell}+${expCell})` },
+      ])
+      balRow.getCell(12).font = { bold: true }
+      balRow.getCell(12).numFmt = moneyFmt
+      balRow.getCell(11).font = { bold: true }
     } else {
       const totalsRow = ws.addRow(['', '', '', '', '', '', '', { formula: sumCol(8) }, { formula: sumCol(9) }, { formula: sumCol(10) }, 'TOTAL'])
       totalsRow.eachCell(c => { c.font = { bold: true }; c.numFmt = moneyFmt })
@@ -519,6 +534,8 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                       <th style={th}>Basis</th>
                       <th style={th}>Qty</th>
                       <th style={th}>Rate</th>
+                      <th style={th}>Bata</th>
+                      <th style={th}>Diesel</th>
                     </>}
                     <th style={{ ...th, textAlign: 'right' }}>Income</th>
                     <th style={th}>SITE</th>
@@ -529,7 +546,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                 <tbody>
                   {trips.length === 0 ? (
                     <tr>
-                      <td colSpan={10} style={{ padding: '40px 20px', textAlign: 'center' }}>
+                      <td colSpan={isLorry ? 12 : 11} style={{ padding: '40px 20px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                           <Icon name={isLorry ? 'truck' : 'excavator'} size={28} color={T.border} />
                           <span style={{ fontSize: 13, color: T.textMuted }}>No trips recorded for this month</span>
@@ -569,6 +586,8 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                         </td>
                         <td style={td()}><strong>{t.rateType === 'tonnage' ? t.tonnage : t.kmDriven}</strong></td>
                         <td style={td(true)}>{fmt(t.rateType === 'tonnage' ? t.rentPerTonnage : t.rentPerKm)}</td>
+                        <td style={td()}>{t.bata ? fmt(t.bata) : '—'}</td>
+                        <td style={td(true)}>{t.diesel ? fmt(t.diesel) : '—'}</td>
                       </>}
                       <td style={{ ...td(), textAlign: 'right', fontWeight: 700, color: T.success }}>
                         {fmt(t.income)}
@@ -617,12 +636,16 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
           {trips.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
               {isLorry
-                ? <StatPill icon="road" label="Total KM" value={`${totalKm.toFixed(2)} km`} accent={T.blue} />
+                ? <>
+                    <StatPill icon="road" label="Total KM" value={`${totalKm.toFixed(2)} km`} accent={T.blue} />
+                    <StatPill icon="rupee" label="Bata" value={fmt(totalBata)} accent={T.amber} />
+                    <StatPill icon="fuel" label="Diesel" value={fmt(totalDiesel)} accent={T.warn} />
+                  </>
                 : <>
-                  <StatPill icon="settings" label="Total Hours" value={`${totalHours.toFixed(2)} hrs`} accent={T.blue} />
-                  <StatPill icon="rupee" label="Bata" value={fmt(totalBata)} accent={T.amber} />
-                  <StatPill icon="fuel" label="Diesel" value={fmt(totalDiesel)} accent={T.warn} />
-                </>
+                    <StatPill icon="settings" label="Total Hours" value={`${totalHours.toFixed(2)} hrs`} accent={T.blue} />
+                    <StatPill icon="rupee" label="Bata" value={fmt(totalBata)} accent={T.amber} />
+                    <StatPill icon="fuel" label="Diesel" value={fmt(totalDiesel)} accent={T.warn} />
+                  </>
               }
               <StatPill icon="rupee" label="Total Income" value={fmt(totalIncome)} accent={T.success}
                 style={{ marginLeft: 'auto' }} />
@@ -751,6 +774,13 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
               </>
             )}
 
+            <Field label="Bata (₹)">
+              <input type="number" style={inputStyle(false)} {...field('bata')} />
+            </Field>
+            <Field label="Diesel (₹)">
+              <input type="number" placeholder="e.g. 19096"
+                style={inputStyle(false)} {...field('diesel')} />
+            </Field>
             <Field label="Other Expense (₹)">
               <input type="number" placeholder="Tolls etc."
                 style={inputStyle(false)} {...field('otherExpense')} />

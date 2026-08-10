@@ -581,7 +581,7 @@ const VehicleDetail = () => {
               {tab === 'payments'    && <PaymentTab     vehicleId={id} />}
               {tab === 'summary'     && <SummaryTab     summary={summary} vehicleType={vehicle.type} />}
               {tab === 'fuel'        && <FuelTab        vehicleId={id} vehicleType={vehicle.type} />}
-              {tab === 'maintenance' && <MaintenanceTab vehicleId={id} vehicleType={vehicle.type} />}
+              {tab === 'maintenance' && <MaintenanceTab vehicleId={id} vehicleType={vehicle.type} month={month}  />}
               {tab === 'tyres'       && <TyreTab       vehicleId={id} vehicleType={vehicle.type} />}
               {tab === 'documents'   && <DocumentsTab   vehicleId={id} />}
             </div>

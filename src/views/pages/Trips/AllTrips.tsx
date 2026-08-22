@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, type FC, type CSSProperties } from 'react'
 import { getAllTrips, updateTrip, deleteTrip, getVehicles } from '../../../services/Vehicleservice'
 import { getParties } from '../../../services/Parties.Service'
+import ExcelJS from 'exceljs'
 import type {
     Vehicle,
     Party,
@@ -95,7 +96,7 @@ const isLorryVehicle = (vehicle?: Vehicle | null): boolean =>
 
 const EMPTY_LORRY: LorryTripForm = {
     tripDate: '', slipNo: '', leadKm: '', uChainage: '',
-    kmDriven: '', rentPerKm: '', otherExpense: '', notes: '', partyId: '', site: '',
+    kmDriven: '', rentPerKm: '', otherExpense: '', bata: '', diesel: '', notes: '', partyId: '', site: '',
 }
 const EMPTY_HITACHI: HitachiTripForm = {
     tripDate: '', workType: 'bucket', startingHours: '',
@@ -445,6 +446,8 @@ const AllTrips: FC = () => {
                 kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
                 rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
                 otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
+                bata: t.bata != null ? String(t.bata) : '',        // + new
+                diesel: t.diesel != null ? String(t.diesel) : '',
                 notes: t.notes || '',
                 partyId: t.partyId || t.party?.id || '',
                 site: t.site || '',
@@ -493,11 +496,96 @@ const AllTrips: FC = () => {
         finally { setDelId(null) }
     }
 
+    const handleExport = async () => {
+        if (trips.length === 0) return
+
+        const workbook = new ExcelJS.Workbook()
+        workbook.creator = 'Vehicle Trips'
+        workbook.created = new Date()
+
+        const sheet = workbook.addWorksheet('Trips')
+
+        sheet.columns = [
+            { header: 'Date', key: 'date', width: 14 },
+            { header: 'Vehicle', key: 'vehicle', width: 16 },
+            { header: 'Type', key: 'type', width: 10 },
+            { header: 'Party', key: 'party', width: 18 },
+            { header: 'Site', key: 'site', width: 16 },
+            { header: 'Slip No', key: 'slipNo', width: 12 },
+            { header: 'Lead KM', key: 'leadKm', width: 10 },
+            { header: 'U Chainage', key: 'uChainage', width: 12 },
+            { header: 'KM Driven', key: 'kmDriven', width: 12 },
+            { header: 'Rent/KM', key: 'rentPerKm', width: 10 },
+            { header: 'Starting Hours', key: 'startingHours', width: 14 },
+            { header: 'Closing Hours', key: 'closingHours', width: 14 },
+            { header: 'Hours Worked', key: 'hoursWorked', width: 14 },
+            { header: 'Bata', key: 'bata', width: 10 },
+            { header: 'Diesel', key: 'diesel', width: 10 },
+            { header: 'Other Expense', key: 'otherExpense', width: 14 },
+            { header: 'Income', key: 'income', width: 12 },
+            { header: 'Notes', key: 'notes', width: 24 },
+        ]
+
+        // Header styling
+        sheet.getRow(1).font = { bold: true }
+        sheet.getRow(1).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF1F5F9' },
+        }
+
+        trips.forEach(t => {
+            const lorry = isLorryVehicle(t.vehicle)
+            sheet.addRow({
+                date: t.tripDate ? new Date(t.tripDate).toLocaleDateString('en-IN') : '',
+                vehicle: t.vehicle?.name || t.vehicle?.regNo || '',
+                type: lorry ? 'Lorry' : (t.workType || ''),
+                party: t.party?.name || '',
+                site: t.site || '',
+                slipNo: lorry ? (t.slipNo || '') : '',
+                leadKm: lorry ? (t.leadKm ?? '') : '',
+                uChainage: lorry ? (t.uChainage ?? '') : '',
+                kmDriven: lorry ? (t.kmDriven ?? '') : '',
+                rentPerKm: lorry ? (t.rentPerKm ?? '') : '',
+                startingHours: !lorry ? (t.startingHours ?? '') : '',
+                closingHours: !lorry ? (t.closingHours ?? '') : '',
+                hoursWorked: !lorry ? (t.hoursWorked ?? '') : '',
+                bata: t.bata ?? '',
+                diesel: t.diesel ?? '',
+                otherExpense: lorry ? (t.otherExpense ?? '') : '',
+                income: t.income ?? '',
+                notes: t.notes || '',
+            })
+        })
+
+            // Right-align numeric columns
+            ;['leadKm', 'uChainage', 'kmDriven', 'rentPerKm', 'startingHours', 'closingHours', 'hoursWorked', 'bata', 'diesel', 'otherExpense', 'income']
+                .forEach(key => {
+                    const col = sheet.getColumn(key)
+                    col.alignment = { horizontal: 'right' }
+                })
+
+        const buffer = await workbook.xlsx.writeBuffer()
+        const blob = new Blob([buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        const dateStr = new Date().toISOString().slice(0, 10)
+        a.href = url
+        a.download = `all-trips-${dateStr}.xlsx`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+    }
+
     const editIsLorry = isLorryVehicle(editVehicle)
 
     const previewIncome = isLorryForm(form) && form.kmDriven && form.rentPerKm
-        ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-        : null
+    ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    : null
 
     const previewHours = !isLorryForm(form) && form.startingHours && form.closingHours
         ? (Number(form.closingHours) - Number(form.startingHours)).toFixed(2)
@@ -598,6 +686,9 @@ const AllTrips: FC = () => {
                         {' '}trip{trips.length !== 1 ? 's' : ''} found
                     </span>
                 </div>
+                <Btn variant="secondary" onClick={handleExport} disabled={trips.length === 0}>
+                    <Icon name="fuel" size={13} color={T.textSecond} /> Export Excel
+                </Btn>
             </div>
 
             {/* ── Loading spinner ── */}
@@ -875,7 +966,13 @@ const AllTrips: FC = () => {
                         <Field label="Income (₹)" hint="Auto: KM × Rate">
                             <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                         </Field>
-
+                        <Field label="Bata (₹)">
+                            <input type="number" style={inputStyle(false)} {...field('bata')} />
+                        </Field>
+                        <Field label="Diesel (₹)">
+                            <input type="number" placeholder="e.g. 19096"
+                                style={inputStyle(false)} {...field('diesel')} />
+                        </Field>
                         <Field label="Other Expense (₹)">
                             <input type="number" placeholder="Tolls etc."
                                 style={inputStyle(false)} {...field('otherExpense')} />

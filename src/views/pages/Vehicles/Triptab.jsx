@@ -439,10 +439,10 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
   const previewIncome = !isLorry ? null :
     form.rateType === 'tonnage'
       ? (form.tonnage && form.rentPerTonnage
-        ? `₹${(Number(form.tonnage) * Number(form.rentPerTonnage)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+        ? `₹${(Number(form.tonnage) * Number(form.rentPerTonnage) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
         : null)
       : (form.kmDriven && form.rentPerKm
-        ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+        ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
         : null)
 
   const previewHours = isLorry ? null :

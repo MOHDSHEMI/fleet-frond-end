@@ -117,6 +117,8 @@ export interface LorryTripForm {
   kmDriven: string
   rentPerKm: string
   otherExpense: string
+  bata: string
+  diesel: string
   notes: string
   partyId: string
   site: string

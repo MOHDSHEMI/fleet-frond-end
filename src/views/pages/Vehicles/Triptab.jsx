@@ -4,6 +4,7 @@ import { PartyIcon } from '../Parties/PartiesModal'
 import { getParties } from '../../../services/Parties.Service'
 import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
+import { Toaster, toast } from 'sonner'
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS  (identical to VehicleDetail)
@@ -38,7 +39,7 @@ const T = {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   SVG ICONS  (identical to VehicleDetail)
+   SVG ICONS  (identical to VehicleDetail + copy icon)
 ───────────────────────────────────────────────────────────── */
 const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
   const paths = {
@@ -59,6 +60,7 @@ const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
     info: 'M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm0 9v5m0-9h.01',
     road: 'M3 17l3-12h12l3 12H3zM9 17V9m6 8V9',
     pencil: 'M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z',
+    copy: 'M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
   }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -221,21 +223,22 @@ const Btn = ({ onClick, disabled, variant = 'primary', size = 'md', children, st
    TABLE CELL STYLES
 ───────────────────────────────────────────────────────────── */
 const th = {
-  padding: '10px 14px', fontSize: 11, fontWeight: 700, color: T.slate,
+  padding: '6px 10px', fontSize: 11, fontWeight: 700, color: T.slate,
   textTransform: 'uppercase', letterSpacing: '0.06em',
   background: T.slateLight, borderBottom: `1px solid ${T.border}`,
-  whiteSpace: 'nowrap',
+  whiteSpace: 'nowrap', lineHeight: 1.2,
 }
 const td = (muted) => ({
-  padding: '11px 14px', fontSize: 13,
+  padding: '5px 10px', fontSize: 12.5,
   color: muted ? T.textMuted : T.textPrimary,
   borderBottom: `1px solid ${T.border}`, verticalAlign: 'middle',
+  whiteSpace: 'nowrap', lineHeight: 1.3,
 })
 
 /* ─────────────────────────────────────────────────────────────
    TRIP TAB
 ───────────────────────────────────────────────────────────── */
-const TripTab = ({ vehicleId, vehicleType, month }) => {
+const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -310,15 +313,29 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
       })
       if (editId) {
         await updateTrip(editId, payload)
+        toast.success('Trip updated', {
+          description: 'Your changes have been saved.',
+          icon: <Icon name="check" size={16} color={T.success} />,
+        })
       } else {
         await addTrip(vehicleId, payload)
+        toast.success('Trip added', {
+          description: `${isLorry ? 'Lorry' : 'Hitachi'} trip recorded successfully.`,
+          icon: <Icon name="check" size={16} color={T.success} />,
+        })
       }
       setModal(false)
       setEditId(null)
       setForm(isLorry ? EMPTY_LORRY : EMPTY_HITACHI)
       load()
+      onDataChange?.()
     } catch (e) {
-      setError(e.response?.data?.message || `Failed to ${editId ? 'update' : 'add'} trip.`)
+      const msg = e.response?.data?.message || `Failed to ${editId ? 'update' : 'add'} trip.`
+      setError(msg)
+      toast.error('Something went wrong', {
+        description: msg,
+        icon: <Icon name="alert" size={16} color={T.danger} />,
+      })
     } finally { setSaving(false) }
   }
 
@@ -430,9 +447,57 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
   }
 
   const handleDelete = async (id) => {
-    try { await deleteTrip(id); load() }
-    catch { setError('Failed to delete trip.') }
+    try {
+      await deleteTrip(id); load()
+      ondataChange?.()
+      toast.success('Trip deleted', { icon: <Icon name="trash" size={16} color={T.danger} /> })
+    }
+    catch {
+      setError('Failed to delete trip.')
+      toast.error('Failed to delete trip.')
+    }
     finally { setDelId(null) }
+  }
+
+  // ── Copy a row: opens Add Trip pre-filled with that row's values ──
+  const handleCopyRow = (t) => {
+    setEditId(null) // duplicate = new trip, not an edit of the original
+    if (isLorry) {
+      setForm({
+        tripDate: t.tripDate?.slice(0, 10) || '',
+        slipNo: t.slipNo || '',
+        leadKm: t.leadKm ?? '',
+        rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
+        kmDriven: t.kmDriven ?? '',
+        rentPerKm: t.rentPerKm ?? '',
+        tonnage: t.tonnage ?? '',
+        rentPerTonnage: t.rentPerTonnage ?? '',
+        bata: t.bata ?? '',
+        diesel: t.diesel ?? '',
+        otherExpense: t.otherExpense ?? '',
+        notes: t.notes || '',
+        partyId: t.partyId || t.party?.id || '',
+        site: t.site || '',
+      })
+    } else {
+      setForm({
+        tripDate: t.tripDate?.slice(0, 10) || '',
+        workType: t.workType || 'bucket',
+        startingHours: t.startingHours ?? '',
+        closingHours: t.closingHours ?? '',
+        income: t.income ?? '',
+        bata: t.bata ?? '',
+        diesel: t.diesel ?? '',
+        notes: t.notes || '',
+        partyId: t.partyId || t.party?.id || '',
+        site: t.site || '',
+      })
+    }
+    setModal(true)
+    toast.success('Row duplicated', {
+      description: 'Review the details and save to add it as a new trip.',
+      icon: <Icon name="copy" size={16} color={T.blue} />,
+    })
   }
 
   // Auto-preview values
@@ -459,6 +524,21 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
 
   return (
     <div style={{ fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif" }}>
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: T.white,
+            border: `1px solid ${T.border}`,
+            borderRadius: 10,
+            boxShadow: '0 12px 32px rgba(15,22,41,0.14)',
+            fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif",
+            fontSize: 13,
+            color: T.textPrimary,
+            padding: '14px 16px',
+          },
+        }}
+      />
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         input:focus, select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
@@ -518,6 +598,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
+                    <th style={{ ...th, width: 40 }}></th>
                     <th style={th}>Date</th>
                     <th style={th}>Party</th>
                     {!isLorry && <>
@@ -546,7 +627,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                 <tbody>
                   {trips.length === 0 ? (
                     <tr>
-                      <td colSpan={isLorry ? 12 : 11} style={{ padding: '40px 20px', textAlign: 'center' }}>
+                      <td colSpan={isLorry ? 13 : 12} style={{ padding: '40px 20px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                           <Icon name={isLorry ? 'truck' : 'excavator'} size={28} color={T.border} />
                           <span style={{ fontSize: 13, color: T.textMuted }}>No trips recorded for this month</span>
@@ -558,6 +639,19 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                       style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
                       onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
                       onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80'}>
+                      <td style={{ ...td(), textAlign: 'center' }}>
+                        <button onClick={() => handleCopyRow(t)}
+                          title="Duplicate row"
+                          style={{
+                            background: 'none', border: 'none', cursor: 'pointer',
+                            padding: '4px 6px', borderRadius: 6, color: T.textMuted,
+                            display: 'inline-flex',
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.color = T.blue}
+                          onMouseLeave={e => e.currentTarget.style.color = T.textMuted}>
+                          <Icon name="copy" size={13} />
+                        </button>
+                      </td>
                       <td style={td()}>
                         {new Date(t.tripDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
                       </td>
@@ -754,7 +848,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                   <input type="number" step="0.01" placeholder="e.g. 450"
                     style={inputStyle(false)} {...field('rentPerTonnage')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: Tonnage × Rate">
+                <Field label="Income (₹)" hint="Auto: Tonnage × Rate − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>
@@ -768,7 +862,7 @@ const TripTab = ({ vehicleId, vehicleType, month }) => {
                   <input type="number" step="0.01" placeholder="e.g. 175"
                     style={inputStyle(false)} {...field('rentPerKm')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: KM × Rate">
+                <Field label="Income (₹)" hint="Auto: KM × Rate − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>

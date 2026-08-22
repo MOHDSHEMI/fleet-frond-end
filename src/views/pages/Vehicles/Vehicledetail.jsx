@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getVehicle, getVehicleSummary } from '../../../services/Vehicleservice'
 import TripTab        from './Triptab'
@@ -301,6 +301,8 @@ const VehicleDetail = () => {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
+  /* ── Full load: used on mount and whenever id/month changes.
+        Shows the page-level spinner. ── */
   const load = async () => {
     try {
       setLoading(true); setError('')
@@ -311,6 +313,19 @@ const VehicleDetail = () => {
   }
 
   useEffect(() => { load() }, [id, month])
+
+  /* ── Silent refresh: re-fetches vehicle + summary WITHOUT the
+        full-page spinner, so the stat cards / doc alerts stay in
+        sync whenever a tab below adds, edits, or deletes a record.
+        Passed down to every tab as `onDataChange`. ── */
+  const refreshSummary = useCallback(async () => {
+    try {
+      const [v, s] = await Promise.all([getVehicle(id), getVehicleSummary(id, month)])
+      setVehicle(v); setSummary(s)
+    } catch {
+      // Silent refresh — don't surface an error banner for a background sync.
+    }
+  }, [id, month])
 
   /* ── Loading ── */
   if (loading) return (
@@ -575,15 +590,20 @@ const VehicleDetail = () => {
               })}
             </div>
 
-            {/* Tab content */}
+            {/* Tab content
+                Every tab receives `onDataChange` — a silent refresh of the
+                vehicle + summary stats above (Total KM/Hrs, Income, Gross
+                Balance, Final Balance, document alerts). Each tab should
+                call `onDataChange?.()` right after any successful create,
+                update, or delete so the header stats never go stale. */}
             <div className="vd-tab-content">
-              {tab === 'trips'       && <TripTab        vehicleId={id} vehicleType={vehicle.type} month={month} />}
-              {tab === 'payments'    && <PaymentTab     vehicleId={id} />}
+              {tab === 'trips'       && <TripTab        vehicleId={id} vehicleType={vehicle.type} month={month} onDataChange={refreshSummary} />}
+              {tab === 'payments'    && <PaymentTab     vehicleId={id} onDataChange={refreshSummary} />}
               {tab === 'summary'     && <SummaryTab     summary={summary} vehicleType={vehicle.type} />}
-              {tab === 'fuel'        && <FuelTab        vehicleId={id} vehicleType={vehicle.type} />}
-              {tab === 'maintenance' && <MaintenanceTab vehicleId={id} vehicleType={vehicle.type} month={month}  />}
-              {tab === 'tyres'       && <TyreTab       vehicleId={id} vehicleType={vehicle.type} />}
-              {tab === 'documents'   && <DocumentsTab   vehicleId={id} />}
+              {tab === 'fuel'        && <FuelTab        vehicleId={id} vehicleType={vehicle.type} onDataChange={refreshSummary} />}
+              {tab === 'maintenance' && <MaintenanceTab vehicleId={id} vehicleType={vehicle.type} month={month} onDataChange={refreshSummary} />}
+              {tab === 'tyres'       && <TyreTab        vehicleId={id} vehicleType={vehicle.type} onDataChange={refreshSummary} />}
+              {tab === 'documents'   && <DocumentsTab   vehicleId={id} onDataChange={refreshSummary} />}
             </div>
           </div>
         </div>

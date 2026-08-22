@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, type FC, type CSSProperties } from 'react'
-import { getAllTrips, updateTrip, deleteTrip, getVehicles } from '../../../services/Vehicleservice'
+import { getAllTrips, updateTrip, deleteTrip, getVehicles, addTrip } from '../../../services/Vehicleservice'
 import { getParties } from '../../../services/Parties.Service'
 import ExcelJS from 'exceljs'
+import { Toaster, toast } from 'sonner'
 import type {
     Vehicle,
     Party,
@@ -53,7 +54,7 @@ const T = {
 } as const
 
 /* ─────────────────────────────────────────────────────────────
-   SVG ICONS  (identical set + a couple extra for filters)
+   SVG ICONS  (identical set + a couple extra for filters + copy)
 ───────────────────────────────────────────────────────────── */
 const ICON_PATHS: Record<IconName, string> = {
     truck: 'M1 3h11v9H1zm11 3h3l2 2v4h-5zM4 15a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
@@ -75,6 +76,7 @@ const ICON_PATHS: Record<IconName, string> = {
     pencil: 'M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z',
     filter: 'M3 4h18l-7 8v6l-4 2v-8z',
     refresh: 'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
+    copy: 'M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
 }
 
 const Icon: FC<IconProps> = ({ name, size = 16, color = 'currentColor', style: sx }) => (
@@ -469,8 +471,54 @@ const AllTrips: FC = () => {
         setModal(true)
     }
 
+    /**
+     * Duplicate a row: opens the same modal, pre-filled with that row's
+     * values, but with editId cleared — so Save will ADD a new trip
+     * instead of updating the original one.
+     */
+    const handleCopyRow = (t: VehicleTrip) => {
+        const vehicle = t.vehicle
+        const lorry = isLorryVehicle(vehicle)
+        setEditId(null)
+        setEditVehicle(vehicle)
+        if (lorry) {
+            setForm({
+                tripDate: t.tripDate?.slice(0, 10) || '',
+                slipNo: t.slipNo || '',
+                leadKm: t.leadKm != null ? String(t.leadKm) : '',
+                uChainage: t.uChainage != null ? String(t.uChainage) : '',
+                kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
+                rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
+                otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
+                bata: t.bata != null ? String(t.bata) : '',
+                diesel: t.diesel != null ? String(t.diesel) : '',
+                notes: t.notes || '',
+                partyId: t.partyId || t.party?.id || '',
+                site: t.site || '',
+            })
+        } else {
+            setForm({
+                tripDate: t.tripDate?.slice(0, 10) || '',
+                workType: (t.workType || 'bucket') as WorkType,
+                startingHours: t.startingHours != null ? String(t.startingHours) : '',
+                closingHours: t.closingHours != null ? String(t.closingHours) : '',
+                income: t.income != null ? String(t.income) : '',
+                bata: t.bata != null ? String(t.bata) : '',
+                diesel: t.diesel != null ? String(t.diesel) : '',
+                notes: t.notes || '',
+                partyId: t.partyId || t.party?.id || '',
+                site: t.site || '',
+            })
+        }
+        setModal(true)
+        toast.success('Row duplicated', {
+            description: 'Review the details and save to add it as a new trip.',
+            icon: <Icon name="copy" size={16} color={T.blue} />,
+        })
+    }
+
     const handleSave = async () => {
-        if (!editId) return
+        if (!editVehicle) return
         setSaving(true)
         try {
             const payload: Record<string, string | number> = {}
@@ -480,19 +528,43 @@ const AllTrips: FC = () => {
                     payload[k] = isNaN(Number(v)) || isDateLike ? v : Number(v)
                 }
             })
-            await updateTrip(editId, payload)
+            if (editId) {
+                await updateTrip(editId, payload)
+                toast.success('Trip updated', {
+                    description: 'Your changes have been saved.',
+                    icon: <Icon name="check" size={16} color={T.success} />,
+                })
+            } else {
+                await addTrip(editVehicle.id, payload)
+                toast.success('Trip added', {
+                    description: `${editIsLorry ? 'Lorry' : 'Hitachi'} trip recorded successfully.`,
+                    icon: <Icon name="check" size={16} color={T.success} />,
+                })
+            }
             closeModal()
             load()
         } catch (e: any) {
-            setError(e?.response?.data?.message || 'Failed to update trip.')
+            const msg = e?.response?.data?.message || `Failed to ${editId ? 'update' : 'add'} trip.`
+            setError(msg)
+            toast.error('Something went wrong', {
+                description: msg,
+                icon: <Icon name="alert" size={16} color={T.danger} />,
+            })
         } finally {
             setSaving(false)
         }
     }
 
     const handleDelete = async (id: string) => {
-        try { await deleteTrip(id); load() }
-        catch { setError('Failed to delete trip.') }
+        try {
+            await deleteTrip(id)
+            load()
+            toast.success('Trip deleted', { icon: <Icon name="trash" size={16} color={T.danger} /> })
+        }
+        catch {
+            setError('Failed to delete trip.')
+            toast.error('Failed to delete trip.')
+        }
         finally { setDelId(null) }
     }
 
@@ -598,6 +670,21 @@ const AllTrips: FC = () => {
 
     return (
         <div style={{ fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif" }}>
+            <Toaster
+                position="bottom-right"
+                toastOptions={{
+                    style: {
+                        background: T.white,
+                        border: `1px solid ${T.border}`,
+                        borderRadius: 10,
+                        boxShadow: '0 12px 32px rgba(15,22,41,0.14)',
+                        fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif",
+                        fontSize: 13,
+                        color: T.textPrimary,
+                        padding: '14px 16px',
+                    },
+                }}
+            />
             <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         input:focus, select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
@@ -717,7 +804,7 @@ const AllTrips: FC = () => {
                                         <th style={stickyTh}>Rate / Bata</th>
                                         <th style={stickyTh}>Other Exp / Diesel</th>
                                         <th style={{ ...stickyTh, textAlign: 'right' }}>Income</th>
-                                        <th style={{ ...stickyTh, width: 80 }}>Actions</th>
+                                        <th style={{ ...stickyTh, width: 100 }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -774,6 +861,17 @@ const AllTrips: FC = () => {
                                                             </>
                                                         ) : (
                                                             <>
+                                                                <button onClick={() => handleCopyRow(t)}
+                                                                    title="Duplicate row"
+                                                                    style={{
+                                                                        background: 'none', border: 'none', cursor: 'pointer',
+                                                                        padding: '4px 6px', borderRadius: 6, color: T.textMuted,
+                                                                        display: 'inline-flex',
+                                                                    }}
+                                                                    onMouseEnter={e => (e.currentTarget.style.color = T.blue)}
+                                                                    onMouseLeave={e => (e.currentTarget.style.color = T.textMuted)}>
+                                                                    <Icon name="copy" size={14} />
+                                                                </button>
                                                                 <button onClick={() => openEdit(t)}
                                                                     style={{
                                                                         background: 'none', border: 'none', cursor: 'pointer',
@@ -866,11 +964,11 @@ const AllTrips: FC = () => {
                 </>
             )}
 
-            {/* ── Edit Trip Modal ── */}
+            {/* ── Add / Edit Trip Modal ── */}
             <Modal
                 visible={modal}
                 onClose={closeModal}
-                title={`Edit Trip — ${editIsLorry ? 'Lorry' : 'Hitachi'}`}
+                title={`${editId ? 'Edit' : 'Add'} Trip — ${editIsLorry ? 'Lorry' : 'Hitachi'}`}
                 footer={<>
                     <Btn variant="secondary" onClick={closeModal}>Cancel</Btn>
                     <Btn onClick={handleSave} disabled={saving || !form.tripDate}>
@@ -880,7 +978,7 @@ const AllTrips: FC = () => {
                                 borderTopColor: T.white, borderRadius: '50%',
                                 animation: 'spin 0.7s linear infinite'
                             }} /> Saving…</>
-                            : <><Icon name="check" size={13} color={T.white} /> Save Changes</>
+                            : <><Icon name="check" size={13} color={T.white} /> {editId ? 'Save Changes' : 'Add Trip'}</>
                         }
                     </Btn>
                 </>}

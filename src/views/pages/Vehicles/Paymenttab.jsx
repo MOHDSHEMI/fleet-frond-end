@@ -230,7 +230,7 @@ const EffectPill = ({ isDeduction, sign }) => (
 /* ─────────────────────────────────────────────────────────────
    PAYMENT TAB
 ───────────────────────────────────────────────────────────── */
-const PaymentTab = ({ vehicleId }) => {
+const PaymentTab = ({ vehicleId, onDataChange }) => {
   const [payments, setPayments] = useState([])
   const [loading,  setLoading]  = useState(true)
   const [error,    setError]    = useState('')
@@ -260,13 +260,13 @@ const PaymentTab = ({ vehicleId }) => {
         amount: Number(form.amount),
         isDeduction: meta.isDeduction,
       })
-      setModal(false); setForm(EMPTY); load()
+      setModal(false); setForm(EMPTY); load(); onDataChange?.()
     } catch { setError('Failed to add payment.') }
     finally { setSaving(false) }
   }
 
   const handleDelete = async (id) => {
-    try { await deletePayment(id); load() }
+    try { await deletePayment(id); load(); onDataChange?.() }
     catch { setError('Failed to delete payment.') }
     finally { setDelId(null) }
   }

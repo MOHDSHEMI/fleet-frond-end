@@ -96,6 +96,9 @@ export type UpdateTripDto = Partial<
   >
 >
 
+/** Payload accepted by POST /vehicles/:vehicleId/trips */
+export type AddTripDto = UpdateTripDto
+
 /* ── Component-local state shapes ─────────────────────────── */
 
 /** Controlled filter-bar state (all string-typed for form inputs). */
@@ -144,6 +147,7 @@ export type TripForm = LorryTripForm | HitachiTripForm
 
 export interface VehicleServiceApi {
   getAllTrips(filters?: GetAllTripsFilters): Promise<VehicleTrip[]>
+  addTrip(vehicleId: string, dto: AddTripDto): Promise<VehicleTrip>
   updateTrip(tripId: string, dto: UpdateTripDto): Promise<VehicleTrip>
   deleteTrip(tripId: string): Promise<void>
   getVehicles(): Promise<Vehicle[]>
@@ -159,6 +163,7 @@ export type IconName =
   | 'truck' | 'excavator' | 'plus' | 'trash' | 'alert' | 'check'
   | 'calendar' | 'fuel' | 'close' | 'car' | 'rupee' | 'trending'
   | 'settings' | 'hash' | 'info' | 'road' | 'pencil' | 'filter' | 'refresh'
+  | 'copy'
 
 export interface IconProps {
   name: IconName

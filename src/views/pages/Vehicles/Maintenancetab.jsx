@@ -171,7 +171,7 @@ const EMPTY = {
 }
 
 /* ── MaintenanceTab ── */
-const MaintenanceTab = ({ vehicleId, vehicleType,month }) => {
+const MaintenanceTab = ({ vehicleId, vehicleType,month,onDataChange }) => {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
@@ -203,13 +203,13 @@ const MaintenanceTab = ({ vehicleId, vehicleType,month }) => {
         nextServiceKm: form.nextServiceKm ? Number(form.nextServiceKm) : undefined,
         nextServiceDate: form.nextServiceDate || undefined,
       })
-      setModal(false); setForm(EMPTY); load()
+      setModal(false); setForm(EMPTY); load(); onDataChange?.()
     } catch { setError('Failed to add maintenance record.') }
     finally { setSaving(false) }
   }
 
   const handleDelete = async (id) => {
-    try { await deleteMaintenance(id); load() }
+    try { await deleteMaintenance(id); load(); onDataChange?.(); }
     catch { setError('Failed to delete record.') }
     finally { setDelId(null) }
   }

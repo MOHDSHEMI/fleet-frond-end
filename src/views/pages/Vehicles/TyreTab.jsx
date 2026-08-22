@@ -166,7 +166,7 @@ const EMPTY = {
 }
 
 /* ── TyreTab ── */
-const Tyretab = ({ vehicleId }) => {
+const Tyretab = ({ vehicleId,onDataChange }) => {
   const [tyres,   setTyres]   = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
@@ -199,6 +199,7 @@ const Tyretab = ({ vehicleId }) => {
         cost: form.cost ? Number(form.cost) : undefined,
       })
       setModal(false); setForm(EMPTY); load()
+      onDataChange?.()
     } catch (e) {
       setError(e?.response?.data?.message || 'Failed to add tyre.')
     } finally { setSaving(false) }
@@ -212,13 +213,15 @@ const Tyretab = ({ vehicleId }) => {
         cost: form.cost ? Number(form.cost) : undefined,
       })
       setReplaceModal(null); setForm(EMPTY); load()
+      onDataChange?.()
     } catch (e) {
       setError(e?.response?.data?.message || 'Failed to replace tyre.')
     } finally { setSaving(false) }
   }
 
   const handleDelete = async (id) => {
-    try { await deleteTyre(id); load() }
+    try { await deleteTyre(id); load(); onDataChange?.() }
+    
     catch { setError('Failed to delete tyre.') }
     finally { setDelId(null) }
   }

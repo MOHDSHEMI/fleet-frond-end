@@ -146,7 +146,7 @@ const EMPTY = {
 }
 
 /* ── FuelTab ── */
-const FuelTab = ({ vehicleId, vehicleType }) => {
+const FuelTab = ({ vehicleId, vehicleType,onDataChange }) => {
   const [logs,    setLogs]    = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
@@ -181,13 +181,13 @@ const FuelTab = ({ vehicleId, vehicleType }) => {
         odometerKm:    form.odometerKm    ? Number(form.odometerKm)    : undefined,
         odometerHours: form.odometerHours ? Number(form.odometerHours) : undefined,
       })
-      setModal(false); setForm(EMPTY); load()
+      setModal(false); setForm(EMPTY); load(); onDataChange?.()
     } catch { setError('Failed to add fuel log.') }
     finally { setSaving(false) }
   }
 
   const handleDelete = async (id) => {
-    try { await deleteFuelLog(id); load() }
+    try { await deleteFuelLog(id); load(); onDataChange?.() }
     catch { setError('Failed to delete fuel log.') }
     finally { setDelId(null) }
   }

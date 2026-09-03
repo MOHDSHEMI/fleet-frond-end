@@ -8,6 +8,7 @@ import type {
     Party,
     VehicleTrip,
     WorkType,
+    RateType,
     TripFilters,
     LorryTripForm,
     HitachiTripForm,
@@ -98,7 +99,8 @@ const isLorryVehicle = (vehicle?: Vehicle | null): boolean =>
 
 const EMPTY_LORRY: LorryTripForm = {
     tripDate: '', slipNo: '', leadKm: '', uChainage: '',
-    kmDriven: '', rentPerKm: '', otherExpense: '', bata: '', diesel: '', notes: '', partyId: '', site: '',
+    rateType: 'km', kmDriven: '', rentPerKm: '', tonnage: '', rentPerTonnage: '',
+    otherExpense: '', bata: '', diesel: '', notes: '', partyId: '', site: '',
 }
 const EMPTY_HITACHI: HitachiTripForm = {
     tripDate: '', workType: 'bucket', startingHours: '',
@@ -434,6 +436,21 @@ const AllTrips: FC = () => {
         setForm(isLorryVehicle(editVehicle) ? EMPTY_LORRY : EMPTY_HITACHI)
     }
 
+    /** Rate-basis switch — clears the unused qty/rate pair so a payload
+     *  never carries stale km + tonnage values at the same time. */
+    const handleRateTypeChange = (rateType: RateType) => {
+        setForm(prev => {
+            if (!isLorryForm(prev)) return prev
+            return {
+                ...prev,
+                rateType,
+                ...(rateType === 'tonnage'
+                    ? { kmDriven: '', rentPerKm: '' }
+                    : { tonnage: '', rentPerTonnage: '' }),
+            }
+        })
+    }
+
     const openEdit = (t: VehicleTrip) => {
         const vehicle = t.vehicle
         const lorry = isLorryVehicle(vehicle)
@@ -445,10 +462,13 @@ const AllTrips: FC = () => {
                 slipNo: t.slipNo || '',
                 leadKm: t.leadKm != null ? String(t.leadKm) : '',
                 uChainage: t.uChainage != null ? String(t.uChainage) : '',
+                rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
                 kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
                 rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
+                tonnage: t.tonnage != null ? String(t.tonnage) : '',
+                rentPerTonnage: t.rentPerTonnage != null ? String(t.rentPerTonnage) : '',
                 otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
-                bata: t.bata != null ? String(t.bata) : '',        // + new
+                bata: t.bata != null ? String(t.bata) : '',
                 diesel: t.diesel != null ? String(t.diesel) : '',
                 notes: t.notes || '',
                 partyId: t.partyId || t.party?.id || '',
@@ -487,8 +507,11 @@ const AllTrips: FC = () => {
                 slipNo: t.slipNo || '',
                 leadKm: t.leadKm != null ? String(t.leadKm) : '',
                 uChainage: t.uChainage != null ? String(t.uChainage) : '',
+                rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
                 kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
                 rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
+                tonnage: t.tonnage != null ? String(t.tonnage) : '',
+                rentPerTonnage: t.rentPerTonnage != null ? String(t.rentPerTonnage) : '',
                 otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
                 bata: t.bata != null ? String(t.bata) : '',
                 diesel: t.diesel != null ? String(t.diesel) : '',
@@ -586,8 +609,11 @@ const AllTrips: FC = () => {
             { header: 'Slip No', key: 'slipNo', width: 12 },
             { header: 'Lead KM', key: 'leadKm', width: 10 },
             { header: 'U Chainage', key: 'uChainage', width: 12 },
+            { header: 'Basis', key: 'rateType', width: 10 },
             { header: 'KM Driven', key: 'kmDriven', width: 12 },
             { header: 'Rent/KM', key: 'rentPerKm', width: 10 },
+            { header: 'Tonnage', key: 'tonnage', width: 10 },
+            { header: 'Rent/Tonnage', key: 'rentPerTonnage', width: 13 },
             { header: 'Starting Hours', key: 'startingHours', width: 14 },
             { header: 'Closing Hours', key: 'closingHours', width: 14 },
             { header: 'Hours Worked', key: 'hoursWorked', width: 14 },
@@ -608,6 +634,7 @@ const AllTrips: FC = () => {
 
         trips.forEach(t => {
             const lorry = isLorryVehicle(t.vehicle)
+            const isTonnage = lorry && (t.rateType === 'tonnage' || (!t.rateType && t.tonnage != null))
             sheet.addRow({
                 date: t.tripDate ? new Date(t.tripDate).toLocaleDateString('en-IN') : '',
                 vehicle: t.vehicle?.name || t.vehicle?.regNo || '',
@@ -617,8 +644,11 @@ const AllTrips: FC = () => {
                 slipNo: lorry ? (t.slipNo || '') : '',
                 leadKm: lorry ? (t.leadKm ?? '') : '',
                 uChainage: lorry ? (t.uChainage ?? '') : '',
-                kmDriven: lorry ? (t.kmDriven ?? '') : '',
-                rentPerKm: lorry ? (t.rentPerKm ?? '') : '',
+                rateType: lorry ? (isTonnage ? 'Tonnage' : 'KM') : '',
+                kmDriven: lorry && !isTonnage ? (t.kmDriven ?? '') : '',
+                rentPerKm: lorry && !isTonnage ? (t.rentPerKm ?? '') : '',
+                tonnage: lorry && isTonnage ? (t.tonnage ?? '') : '',
+                rentPerTonnage: lorry && isTonnage ? (t.rentPerTonnage ?? '') : '',
                 startingHours: !lorry ? (t.startingHours ?? '') : '',
                 closingHours: !lorry ? (t.closingHours ?? '') : '',
                 hoursWorked: !lorry ? (t.hoursWorked ?? '') : '',
@@ -631,7 +661,7 @@ const AllTrips: FC = () => {
         })
 
             // Right-align numeric columns
-            ;['leadKm', 'uChainage', 'kmDriven', 'rentPerKm', 'startingHours', 'closingHours', 'hoursWorked', 'bata', 'diesel', 'otherExpense', 'income']
+            ;['leadKm', 'uChainage', 'kmDriven', 'rentPerKm', 'tonnage', 'rentPerTonnage', 'startingHours', 'closingHours', 'hoursWorked', 'bata', 'diesel', 'otherExpense', 'income']
                 .forEach(key => {
                     const col = sheet.getColumn(key)
                     col.alignment = { horizontal: 'right' }
@@ -655,9 +685,15 @@ const AllTrips: FC = () => {
 
     const editIsLorry = isLorryVehicle(editVehicle)
 
-    const previewIncome = isLorryForm(form) && form.kmDriven && form.rentPerKm
-    ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-    : null
+    const previewIncome = isLorryForm(form)
+        ? (form.rateType === 'tonnage'
+            ? (form.tonnage && form.rentPerTonnage
+                ? `₹${(Number(form.tonnage) * Number(form.rentPerTonnage) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                : null)
+            : (form.kmDriven && form.rentPerKm
+                ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                : null))
+        : null
 
     const previewHours = !isLorryForm(form) && form.startingHours && form.closingHours
         ? (Number(form.closingHours) - Number(form.startingHours)).toFixed(2)
@@ -666,6 +702,7 @@ const AllTrips: FC = () => {
     // ── Totals across whatever is currently loaded ──
     const totalIncome = useMemo(() => trips.reduce((s, t) => s + Number(t.income || 0), 0), [trips])
     const totalKm = useMemo(() => trips.reduce((s, t) => s + Number(t.kmDriven || 0), 0), [trips])
+    const totalTonnage = useMemo(() => trips.reduce((s, t) => s + Number(t.tonnage || 0), 0), [trips])
     const totalHours = useMemo(() => trips.reduce((s, t) => s + Number(t.hoursWorked || 0), 0), [trips])
 
     return (
@@ -800,7 +837,7 @@ const AllTrips: FC = () => {
                                         <th style={stickyTh}>Party</th>
                                         <th style={stickyTh}>Site</th>
                                         <th style={stickyTh}>Type</th>
-                                        <th style={stickyTh}>KM / Hours</th>
+                                        <th style={stickyTh}>Qty / Hours</th>
                                         <th style={stickyTh}>Rate / Bata</th>
                                         <th style={stickyTh}>Other Exp / Diesel</th>
                                         <th style={{ ...stickyTh, textAlign: 'right' }}>Income</th>
@@ -819,6 +856,7 @@ const AllTrips: FC = () => {
                                         </tr>
                                     ) : paginatedTrips.map((t, i) => {
                                         const lorry = isLorryVehicle(t.vehicle)
+                                        const isTonnage = lorry && (t.rateType === 'tonnage' || (!t.rateType && t.tonnage != null))
                                         return (
                                             <tr key={t.id}
                                                 style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
@@ -836,15 +874,21 @@ const AllTrips: FC = () => {
                                                 <td style={td(true)}>{t.party?.name || '—'}</td>
                                                 <td style={td(true)}>{t.site || '—'}</td>
                                                 <td style={td()}>
-                                                    <Badge label={lorry ? 'Lorry' : (t.workType || '—')} tone={lorry ? 'violet' : (t.workType === 'bucket' ? 'blue' : 'amber')} />
+                                                    {lorry
+                                                        ? <Badge label={isTonnage ? 'Tonnage' : 'KM'} tone={isTonnage ? 'amber' : 'violet'} />
+                                                        : <Badge label={t.workType || '—'} tone={t.workType === 'bucket' ? 'blue' : 'amber'} />}
                                                 </td>
                                                 <td style={td()}>
                                                     {lorry
-                                                        ? <strong>{t.kmDriven ?? '—'} km</strong>
+                                                        ? (isTonnage
+                                                            ? <strong>{t.tonnage ?? '—'} t</strong>
+                                                            : <strong>{t.kmDriven ?? '—'} km</strong>)
                                                         : <strong>{t.hoursWorked ?? '—'} hrs</strong>}
                                                 </td>
                                                 <td style={td(true)}>
-                                                    {lorry ? fmt(t.rentPerKm) : fmt(t.bata)}
+                                                    {lorry
+                                                        ? fmt(isTonnage ? t.rentPerTonnage : t.rentPerKm)
+                                                        : fmt(t.bata)}
                                                 </td>
                                                 <td style={td(true)}>
                                                     {lorry ? (t.otherExpense ? fmt(t.otherExpense) : '—') : (t.diesel ? fmt(t.diesel) : '—')}
@@ -956,6 +1000,9 @@ const AllTrips: FC = () => {
                     {trips.length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
                             <StatPill icon="road" label="Total KM" value={`${totalKm.toFixed(2)} km`} accent={T.blue} />
+                            {totalTonnage > 0 && (
+                                <StatPill icon="hash" label="Total Tonnage" value={`${totalTonnage.toFixed(2)} t`} accent={T.violet} />
+                            )}
                             <StatPill icon="settings" label="Total Hours" value={`${totalHours.toFixed(2)} hrs`} accent={T.amber} />
                             <StatPill icon="rupee" label="Total Income" value={fmt(totalIncome)} accent={T.success}
                                 style={{ marginLeft: 'auto' }} />
@@ -1040,7 +1087,7 @@ const AllTrips: FC = () => {
                         </Field>
                     </>}
 
-                    {editIsLorry && <>
+                    {editIsLorry && isLorryForm(form) && <>
                         <Field label="Slip No">
                             <input placeholder="e.g. 44265" style={inputStyle(false)} {...field('slipNo')} />
                         </Field>
@@ -1053,17 +1100,48 @@ const AllTrips: FC = () => {
                             <input type="number" placeholder="e.g. 381900"
                                 style={inputStyle(false)} {...field('uChainage')} />
                         </Field>
-                        <Field label="KM Driven" required>
-                            <input type="number" step="0.01" placeholder="e.g. 53.30"
-                                style={inputStyle(false)} {...field('kmDriven')} />
+
+                        <Field label="Rate Basis">
+                            <select
+                                style={{ ...inputStyle(false), cursor: 'pointer' }}
+                                value={form.rateType}
+                                onChange={e => handleRateTypeChange(e.target.value as RateType)}
+                            >
+                                <option value="km">KM Basis</option>
+                                <option value="tonnage">Tonnage Basis</option>
+                            </select>
                         </Field>
-                        <Field label="Rent per KM (₹)">
-                            <input type="number" step="0.01" placeholder="e.g. 175"
-                                style={inputStyle(false)} {...field('rentPerKm')} />
-                        </Field>
-                        <Field label="Income (₹)" hint="Auto: KM × Rate">
-                            <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
-                        </Field>
+
+                        {form.rateType === 'tonnage' ? (
+                            <>
+                                <Field label="Tonnage" required>
+                                    <input type="number" step="0.01" placeholder="e.g. 12.5"
+                                        style={inputStyle(false)} {...field('tonnage')} />
+                                </Field>
+                                <Field label="Rent per Tonnage (₹)">
+                                    <input type="number" step="0.01" placeholder="e.g. 450"
+                                        style={inputStyle(false)} {...field('rentPerTonnage')} />
+                                </Field>
+                                <Field label="Income (₹)" hint="Auto: Tonnage × Rate − Bata">
+                                    <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
+                                </Field>
+                            </>
+                        ) : (
+                            <>
+                                <Field label="KM Driven" required>
+                                    <input type="number" step="0.01" placeholder="e.g. 53.30"
+                                        style={inputStyle(false)} {...field('kmDriven')} />
+                                </Field>
+                                <Field label="Rent per KM (₹)">
+                                    <input type="number" step="0.01" placeholder="e.g. 175"
+                                        style={inputStyle(false)} {...field('rentPerKm')} />
+                                </Field>
+                                <Field label="Income (₹)" hint="Auto: KM × Rate − Bata">
+                                    <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
+                                </Field>
+                            </>
+                        )}
+
                         <Field label="Bata (₹)">
                             <input type="number" style={inputStyle(false)} {...field('bata')} />
                         </Field>

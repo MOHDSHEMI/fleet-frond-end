@@ -12,6 +12,9 @@ export type VehicleType = 'lorry' | 'hitachi'
 /** Hitachi work type (irrelevant for lorry trips). */
 export type WorkType = 'bucket' | 'breaker'
 
+/** Lorry rate basis — drives which pair of qty/rate fields apply. */
+export type RateType = 'km' | 'tonnage'
+
 /* ── Core entities ─────────────────────────────────────────── */
 
 export interface Vehicle {
@@ -48,8 +51,11 @@ export interface VehicleTrip {
   slipNo?: string | null
   leadKm?: number | null
   uChainage?: number | null
+  rateType?: RateType | null
   kmDriven?: number | null
   rentPerKm?: number | null
+  tonnage?: number | null
+  rentPerTonnage?: number | null
   otherExpense?: number | null
 
   // ── Hitachi-only fields ──
@@ -57,6 +63,8 @@ export interface VehicleTrip {
   startingHours?: number | null
   closingHours?: number | null
   hoursWorked?: number | null
+
+  // ── Shared ──
   bata?: number | null
   diesel?: number | null
 
@@ -85,8 +93,11 @@ export type UpdateTripDto = Partial<
     | 'slipNo'
     | 'leadKm'
     | 'uChainage'
+    | 'rateType'
     | 'kmDriven'
     | 'rentPerKm'
+    | 'tonnage'
+    | 'rentPerTonnage'
     | 'otherExpense'
     | 'workType'
     | 'startingHours'
@@ -117,8 +128,11 @@ export interface LorryTripForm {
   slipNo: string
   leadKm: string
   uChainage: string
+  rateType: RateType
   kmDriven: string
   rentPerKm: string
+  tonnage: string
+  rentPerTonnage: string
   otherExpense: string
   bata: string
   diesel: string

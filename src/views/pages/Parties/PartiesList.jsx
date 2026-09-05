@@ -3,6 +3,7 @@ import {
   getParties, createParty, updateParty, deleteParty, restoreParty,
 } from '../../../services/Parties.Service'
 import PartyModal, { STEPS } from './PartiesModal'
+import { useNavigate } from 'react-router-dom'
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS  (identical to VehicleList)
@@ -36,7 +37,7 @@ const T = {
   violetLight: '#f5f3ff',
 }
 
-const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
+const Icon = ({ name, size = 16, color = 'currentColor', style: sx ,onClick}) => {
   const paths = {
     plus: 'M12 5v14M5 12h14',
     edit: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
@@ -57,7 +58,8 @@ const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
       stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"
-      style={{ flexShrink: 0, ...sx }}>
+      onClick={onClick}
+      style={{ flexShrink: 0, cursor: onClick ? 'pointer' : undefined, ...sx }}>
       <path d={paths[name] || paths.info} />
     </svg>
   )
@@ -163,6 +165,8 @@ const PartiesList = () => {
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+
+  const navigate = useNavigate()
 
   /* ── Load parties ── */
   const load = async () => {
@@ -427,7 +431,10 @@ const PartiesList = () => {
                       onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
                       onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80'}>
                       <td style={td()}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div
+                          style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+                          onClick={() => navigate(`/parties/${p.id}`)}
+                        >
                           <div style={{
                             width: 28, height: 28, borderRadius: 7, background: T.blueLight,
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0

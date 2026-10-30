@@ -39,6 +39,11 @@ const T = {
 }
 
 /* ─────────────────────────────────────────────────────────────
+   CFT CONFIG — must match backend PRICE_PER_100_CFT
+───────────────────────────────────────────────────────────── */
+const PRICE_PER_100_CFT = false
+
+/* ─────────────────────────────────────────────────────────────
    SVG ICONS  (identical to VehicleDetail + copy icon)
 ───────────────────────────────────────────────────────────── */
 const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
@@ -82,11 +87,33 @@ const EMPTY_LORRY = {
   rateType: 'km', kmDriven: '', rentPerKm: '',
   tonnage: '', rentPerTonnage: '', bata: '', diesel: '',
   otherExpense: '', notes: '', partyId: '', site: '',
+  // CFT (optional)
+  cubicFeet: '', materialPricePerCft: '',
 }
 const EMPTY_HITACHI = {
   tripDate: '', workType: 'bucket', startingHours: '',
   closingHours: '', income: '', bata: '1500', diesel: '', notes: '', partyId: '', site: '',
 }
+
+// Build the lorry form from an existing trip (used by edit + duplicate)
+const lorryFormFromTrip = (t) => ({
+  tripDate: t.tripDate?.slice(0, 10) || '',
+  slipNo: t.slipNo || '',
+  leadKm: t.leadKm ?? '',
+  rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
+  kmDriven: t.kmDriven ?? '',
+  rentPerKm: t.rentPerKm ?? '',
+  tonnage: t.tonnage ?? '',
+  rentPerTonnage: t.rentPerTonnage ?? '',
+  bata: t.bata ?? '',
+  diesel: t.diesel ?? '',
+  otherExpense: t.otherExpense ?? '',
+  notes: t.notes || '',
+  partyId: t.partyId || t.party?.id || '',
+  site: t.site || '',
+  cubicFeet: t.cubicFeet ?? '',
+  materialPricePerCft: t.materialPricePerCft ?? '',
+})
 
 /* ─────────────────────────────────────────────────────────────
    FORM FIELD  — reusable labeled input
@@ -238,7 +265,7 @@ const td = (muted) => ({
 /* ─────────────────────────────────────────────────────────────
    TRIP TAB
 ───────────────────────────────────────────────────────────── */
-const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
+const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -270,22 +297,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
   const openEdit = (t) => {
     setEditId(t.id)
     if (isLorry) {
-      setForm({
-        tripDate: t.tripDate?.slice(0, 10) || '',
-        slipNo: t.slipNo || '',
-        leadKm: t.leadKm ?? '',
-        rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
-        kmDriven: t.kmDriven ?? '',
-        rentPerKm: t.rentPerKm ?? '',
-        tonnage: t.tonnage ?? '',
-        rentPerTonnage: t.rentPerTonnage ?? '',
-        bata: t.bata ?? '',
-        diesel: t.diesel ?? '',
-        otherExpense: t.otherExpense ?? '',
-        notes: t.notes || '',
-        partyId: t.partyId || t.party?.id || '',
-        site: t.site || '',
-      })
+      setForm(lorryFormFromTrip(t))
     } else {
       setForm({
         tripDate: t.tripDate?.slice(0, 10) || '',
@@ -346,10 +358,10 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
     const ws = wb.addWorksheet(isLorry ? 'Lorry Trips' : 'Hitachi Trips')
 
     const columns = isLorry
-      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'RENT', 'BATA', 'DIESEL', 'OTHER EXP', 'NOTES']
+      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'CFT', 'CFT RATE', 'RENT', 'BATA', 'DIESEL', 'OTHER EXP', 'NOTES']
       : ['DATE', 'PARTY', 'SITE', 'WORK TYPE', 'START HR', 'CLOSE HR', 'HOURS', 'INCOME', 'BATA', 'DIESEL', 'NOTES']
 
-    // Title row — driver / vehicle label, bold + centered, merged across all columns
+    // Title row
     ws.mergeCells(1, 1, 1, columns.length)
     const titleCell = ws.getCell(1, 1)
     titleCell.value = `TRIP REGISTER — ${isLorry ? 'LORRY' : 'HITACHI'}`
@@ -366,7 +378,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
     const moneyFmt = '_ * #,##0.00_ ;_ * -#,##0.00_ ;_ * "-"??_ ;_ @_ '
     const startDataRow = 3
 
-    // Lorry money columns: RENT(9) BATA(10) DIESEL(11) OTHER EXP(12)
+    // Lorry money columns: RENT(11) BATA(12) DIESEL(13) OTHER EXP(14)
     // Hitachi money columns: INCOME(8) BATA(9) DIESEL(10)
     trips.forEach(t => {
       const row = isLorry
@@ -375,6 +387,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
           t.leadKm ?? '', t.rateType === 'tonnage' ? 'Tonnage' : 'KM',
           (t.rateType === 'tonnage' ? t.tonnage : t.kmDriven) ?? '',
           (t.rateType === 'tonnage' ? t.rentPerTonnage : t.rentPerKm) ?? '',
+          t.cubicFeet ?? '', t.materialPricePerCft ?? '',
           t.income ?? (t.rateType === 'tonnage'
             ? (t.tonnage && t.rentPerTonnage ? Number(t.tonnage) * Number(t.rentPerTonnage) : '')
             : (t.kmDriven && t.rentPerKm ? Number(t.kmDriven) * Number(t.rentPerKm) : '')),
@@ -387,7 +400,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
         ]
       const r = ws.addRow(row)
       r.getCell(1).numFmt = 'mm-dd-yy'
-      const moneyCols = isLorry ? [9, 10, 11, 12] : [8, 9, 10]
+      const moneyCols = isLorry ? [11, 12, 13, 14] : [8, 9, 10]
       moneyCols.forEach(ci => { r.getCell(ci).numFmt = moneyFmt })
     })
 
@@ -396,39 +409,37 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
     // Blank spacer row
     ws.addRow([])
 
-    // Totals row — SUM formulas, matching the sample's live-formula approach
     const sumCol = (colIdx) =>
       `=SUM(${ws.getColumn(colIdx).letter}${startDataRow}:${ws.getColumn(colIdx).letter}${lastDataRow})`
 
     if (isLorry) {
-      // RENT(9) BATA(10) DIESEL(11) OTHER EXP(12)
+      // RENT(11) BATA(12) DIESEL(13) OTHER EXP(14), TOTAL label in col 15
       const totalsRow = ws.addRow([
-        '', '', '', '', '', '', '', '',
-        { formula: sumCol(9) },
-        { formula: sumCol(10) },
+        '', '', '', '', '', '', '', '', '', '',
         { formula: sumCol(11) },
         { formula: sumCol(12) },
+        { formula: sumCol(13) },
+        { formula: sumCol(14) },
         'TOTAL',
       ])
       totalsRow.eachCell(c => { c.font = { bold: true }; c.numFmt = moneyFmt })
 
       // BALANCE = RENT total - (BATA + DIESEL + OTHER EXPENSE totals)
-      const rentCell = `${ws.getColumn(9).letter}${totalsRow.number}`
-      const bataCell = `${ws.getColumn(10).letter}${totalsRow.number}`
-      const dieselCell = `${ws.getColumn(11).letter}${totalsRow.number}`
-      const expCell = `${ws.getColumn(12).letter}${totalsRow.number}`
+      const rentCell = `${ws.getColumn(11).letter}${totalsRow.number}`
+      const bataCell = `${ws.getColumn(12).letter}${totalsRow.number}`
+      const dieselCell = `${ws.getColumn(13).letter}${totalsRow.number}`
+      const expCell = `${ws.getColumn(14).letter}${totalsRow.number}`
       const balRow = ws.addRow([
-        '', '', '', '', '', '', '', '', '', '', 'BALANCE',
+        '', '', '', '', '', '', '', '', '', '', '', '', 'BALANCE',
         { formula: `=${rentCell}-(${bataCell}+${dieselCell}+${expCell})` },
       ])
-      balRow.getCell(12).font = { bold: true }
-      balRow.getCell(12).numFmt = moneyFmt
-      balRow.getCell(11).font = { bold: true }
+      balRow.getCell(14).font = { bold: true }
+      balRow.getCell(14).numFmt = moneyFmt
+      balRow.getCell(13).font = { bold: true }
     } else {
       const totalsRow = ws.addRow(['', '', '', '', '', '', '', { formula: sumCol(8) }, { formula: sumCol(9) }, { formula: sumCol(10) }, 'TOTAL'])
       totalsRow.eachCell(c => { c.font = { bold: true }; c.numFmt = moneyFmt })
 
-      // BALANCE = INCOME total - (BATA total + DIESEL total)
       const incomeCell = `${ws.getColumn(8).letter}${totalsRow.number}`
       const bataCell = `${ws.getColumn(9).letter}${totalsRow.number}`
       const dieselCell = `${ws.getColumn(10).letter}${totalsRow.number}`
@@ -438,7 +449,6 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
       balRow.getCell(7).font = { bold: true }
     }
 
-    // Column widths, matching sample proportions
     ws.columns.forEach((col, i) => { col.width = i === 0 ? 12 : 11 })
 
     const monthLabel = month || new Date().toISOString().slice(0, 7)
@@ -449,7 +459,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
   const handleDelete = async (id) => {
     try {
       await deleteTrip(id); load()
-      ondataChange?.()
+      onDataChange?.()
       toast.success('Trip deleted', { icon: <Icon name="trash" size={16} color={T.danger} /> })
     }
     catch {
@@ -463,22 +473,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
   const handleCopyRow = (t) => {
     setEditId(null) // duplicate = new trip, not an edit of the original
     if (isLorry) {
-      setForm({
-        tripDate: t.tripDate?.slice(0, 10) || '',
-        slipNo: t.slipNo || '',
-        leadKm: t.leadKm ?? '',
-        rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
-        kmDriven: t.kmDriven ?? '',
-        rentPerKm: t.rentPerKm ?? '',
-        tonnage: t.tonnage ?? '',
-        rentPerTonnage: t.rentPerTonnage ?? '',
-        bata: t.bata ?? '',
-        diesel: t.diesel ?? '',
-        otherExpense: t.otherExpense ?? '',
-        notes: t.notes || '',
-        partyId: t.partyId || t.party?.id || '',
-        site: t.site || '',
-      })
+      setForm(lorryFormFromTrip(t))
     } else {
       setForm({
         tripDate: t.tripDate?.slice(0, 10) || '',
@@ -500,15 +495,28 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
     })
   }
 
-  // Auto-preview values
-  const previewIncome = !isLorry ? null :
+  // ── Auto-preview values (mirrors backend: freight + material − bata) ──
+  const cftValue = Number(form.cubicFeet) > 0 ? Number(form.cubicFeet) : 0
+
+  const materialAmount = (() => {
+    if (!isLorry || !(cftValue > 0) || !Number(form.materialPricePerCft)) return 0
+    const raw = cftValue * Number(form.materialPricePerCft)
+    return Number((PRICE_PER_100_CFT ? raw / 100 : raw).toFixed(2))
+  })()
+
+  const freightAmount = !isLorry ? 0 :
     form.rateType === 'tonnage'
-      ? (form.tonnage && form.rentPerTonnage
-        ? `₹${(Number(form.tonnage) * Number(form.rentPerTonnage) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-        : null)
-      : (form.kmDriven && form.rentPerKm
-        ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-        : null)
+      ? Number(form.tonnage || 0) * Number(form.rentPerTonnage || 0)
+      : Number(form.kmDriven || 0) * Number(form.rentPerKm || 0)
+
+  const previewIncome = !isLorry ? null :
+    (freightAmount > 0 || materialAmount > 0)
+      ? `₹${(freightAmount + materialAmount - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+      : null
+
+  const previewMaterial = materialAmount > 0
+    ? `₹${materialAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    : null
 
   const previewHours = isLorry ? null :
     (form.startingHours && form.closingHours
@@ -521,6 +529,8 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
   const totalHours = trips.reduce((s, t) => s + Number(t.hoursWorked || 0), 0)
   const totalBata = trips.reduce((s, t) => s + Number(t.bata || 0), 0)
   const totalDiesel = trips.reduce((s, t) => s + Number(t.diesel || 0), 0)
+  const totalCft = trips.reduce((s, t) => s + Number(t.cubicFeet || 0), 0)
+  const totalMaterial = trips.reduce((s, t) => s + Number(t.materialAmount || 0), 0)
 
   return (
     <div style={{ fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif" }}>
@@ -615,19 +625,20 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
                       <th style={th}>Basis</th>
                       <th style={th}>Qty</th>
                       <th style={th}>Rate</th>
+                      <th style={th}>CFT</th>
+                      <th style={th}>Material</th>
                       <th style={th}>Bata</th>
                       <th style={th}>Diesel</th>
                     </>}
                     <th style={{ ...th, textAlign: 'right' }}>Income</th>
                     <th style={th}>SITE</th>
                     <th style={{ ...th, width: 80 }}>Actions</th>
-
                   </tr>
                 </thead>
                 <tbody>
                   {trips.length === 0 ? (
                     <tr>
-                      <td colSpan={isLorry ? 13 : 12} style={{ padding: '40px 20px', textAlign: 'center' }}>
+                      <td colSpan={isLorry ? 15 : 12} style={{ padding: '40px 20px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                           <Icon name={isLorry ? 'truck' : 'excavator'} size={28} color={T.border} />
                           <span style={{ fontSize: 13, color: T.textMuted }}>No trips recorded for this month</span>
@@ -680,6 +691,12 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
                         </td>
                         <td style={td()}><strong>{t.rateType === 'tonnage' ? t.tonnage : t.kmDriven}</strong></td>
                         <td style={td(true)}>{fmt(t.rateType === 'tonnage' ? t.rentPerTonnage : t.rentPerKm)}</td>
+                        <td style={td(!t.cubicFeet)}>
+                          {t.cubicFeet ? <strong>{t.cubicFeet}</strong> : '—'}
+                        </td>
+                        <td style={td(!t.materialAmount)}>
+                          {t.materialAmount ? fmt(t.materialAmount) : '—'}
+                        </td>
                         <td style={td()}>{t.bata ? fmt(t.bata) : '—'}</td>
                         <td style={td(true)}>{t.diesel ? fmt(t.diesel) : '—'}</td>
                       </>}
@@ -732,6 +749,12 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
               {isLorry
                 ? <>
                     <StatPill icon="road" label="Total KM" value={`${totalKm.toFixed(2)} km`} accent={T.blue} />
+                    {totalCft > 0 && (
+                      <StatPill icon="hash" label="Total CFT" value={`${totalCft.toFixed(2)} cft`} accent={T.violet} />
+                    )}
+                    {totalMaterial > 0 && (
+                      <StatPill icon="rupee" label="Material" value={fmt(totalMaterial)} accent={T.violet} />
+                    )}
                     <StatPill icon="rupee" label="Bata" value={fmt(totalBata)} accent={T.amber} />
                     <StatPill icon="fuel" label="Diesel" value={fmt(totalDiesel)} accent={T.warn} />
                   </>
@@ -848,7 +871,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
                   <input type="number" step="0.01" placeholder="e.g. 450"
                     style={inputStyle(false)} {...field('rentPerTonnage')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: Tonnage × Rate − Bata">
+                <Field label="Income (₹)" hint="Auto: Tonnage × Rate + Material − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>
@@ -862,7 +885,7 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
                   <input type="number" step="0.01" placeholder="e.g. 175"
                     style={inputStyle(false)} {...field('rentPerKm')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: KM × Rate − Bata">
+                <Field label="Income (₹)" hint="Auto: KM × Rate + Material − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>
@@ -878,6 +901,32 @@ const TripTab = ({ vehicleId, vehicleType, month,onDataChange }) => {
             <Field label="Other Expense (₹)">
               <input type="number" placeholder="Tolls etc."
                 style={inputStyle(false)} {...field('otherExpense')} />
+            </Field>
+
+            {/* ── Material (CFT) — optional ── */}
+            <div style={{
+              gridColumn: '1 / -1', paddingTop: 6, marginTop: 2,
+              borderTop: `1px dashed ${T.border}`,
+              display: 'flex', alignItems: 'baseline', gap: 8,
+            }}>
+              <span style={{ fontSize: 12, fontWeight: 800, color: T.violet, letterSpacing: '0.04em' }}>
+                MATERIAL (CFT)
+              </span>
+              <span style={{ fontSize: 11, color: T.textMuted }}>
+                Optional. Leave empty if no material is sold.
+              </span>
+            </div>
+
+            <Field label="Cubic Feet (cft)">
+              <input type="number" step="0.01" placeholder="e.g. 240"
+                style={inputStyle(false)} {...field('cubicFeet')} />
+            </Field>
+            <Field label={PRICE_PER_100_CFT ? 'Price per 100 cft (₹)' : 'Price per cft (₹)'}>
+              <input type="number" step="0.01" placeholder="e.g. 55"
+                style={inputStyle(false)} {...field('materialPricePerCft')} />
+            </Field>
+            <Field label="Material Amount (₹)" hint="Auto: CFT × Price">
+              <input readOnly style={inputStyle(true)} value={previewMaterial ?? '—'} />
             </Field>
           </>}
 

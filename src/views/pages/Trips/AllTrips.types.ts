@@ -58,6 +58,11 @@ export interface VehicleTrip {
   rentPerTonnage?: number | null
   otherExpense?: number | null
 
+  // ── Lorry: optional CFT (material) ──
+  cubicFeet?: number | null
+  materialPricePerCft?: number | null
+  materialAmount?: number | null
+
   // ── Hitachi-only fields ──
   workType?: WorkType | null
   startingHours?: number | null
@@ -71,7 +76,6 @@ export interface VehicleTrip {
   createdAt?: string
   updatedAt?: string
 }
-
 /* ── API filter / request shapes ──────────────────────────── */
 
 export interface GetAllTripsFilters {
@@ -139,6 +143,9 @@ export interface LorryTripForm {
   notes: string
   partyId: string
   site: string
+  // CFT (optional)
+  cubicFeet: string
+  materialPricePerCft: string
 }
 
 /** Edit-form state for a hitachi trip (same string-input rationale). */

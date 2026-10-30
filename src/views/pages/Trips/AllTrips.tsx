@@ -55,7 +55,12 @@ const T = {
 } as const
 
 /* ─────────────────────────────────────────────────────────────
-   SVG ICONS  (identical set + a couple extra for filters + copy)
+   CFT CONFIG — must match backend PRICE_PER_100_CFT
+───────────────────────────────────────────────────────────── */
+const PRICE_PER_100_CFT = false
+
+/* ─────────────────────────────────────────────────────────────
+   SVG ICONS
 ───────────────────────────────────────────────────────────── */
 const ICON_PATHS: Record<IconName, string> = {
     truck: 'M1 3h11v9H1zm11 3h3l2 2v4h-5zM4 15a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
@@ -101,6 +106,8 @@ const EMPTY_LORRY: LorryTripForm = {
     tripDate: '', slipNo: '', leadKm: '', uChainage: '',
     rateType: 'km', kmDriven: '', rentPerKm: '', tonnage: '', rentPerTonnage: '',
     otherExpense: '', bata: '', diesel: '', notes: '', partyId: '', site: '',
+    // CFT (optional)
+    cubicFeet: '', materialPricePerCft: '',
 }
 const EMPTY_HITACHI: HitachiTripForm = {
     tripDate: '', workType: 'bucket', startingHours: '',
@@ -108,6 +115,40 @@ const EMPTY_HITACHI: HitachiTripForm = {
 }
 
 const isLorryForm = (form: TripForm): form is LorryTripForm => 'kmDriven' in form
+
+// Build the lorry form from an existing trip (used by edit + duplicate)
+const lorryFormFromTrip = (t: VehicleTrip): LorryTripForm => ({
+    tripDate: t.tripDate?.slice(0, 10) || '',
+    slipNo: t.slipNo || '',
+    leadKm: t.leadKm != null ? String(t.leadKm) : '',
+    uChainage: t.uChainage != null ? String(t.uChainage) : '',
+    rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
+    kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
+    rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
+    tonnage: t.tonnage != null ? String(t.tonnage) : '',
+    rentPerTonnage: t.rentPerTonnage != null ? String(t.rentPerTonnage) : '',
+    otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
+    bata: t.bata != null ? String(t.bata) : '',
+    diesel: t.diesel != null ? String(t.diesel) : '',
+    notes: t.notes || '',
+    partyId: t.partyId || t.party?.id || '',
+    site: t.site || '',
+    cubicFeet: t.cubicFeet != null ? String(t.cubicFeet) : '',
+    materialPricePerCft: t.materialPricePerCft != null ? String(t.materialPricePerCft) : '',
+})
+
+const hitachiFormFromTrip = (t: VehicleTrip): HitachiTripForm => ({
+    tripDate: t.tripDate?.slice(0, 10) || '',
+    workType: (t.workType || 'bucket') as WorkType,
+    startingHours: t.startingHours != null ? String(t.startingHours) : '',
+    closingHours: t.closingHours != null ? String(t.closingHours) : '',
+    income: t.income != null ? String(t.income) : '',
+    bata: t.bata != null ? String(t.bata) : '',
+    diesel: t.diesel != null ? String(t.diesel) : '',
+    notes: t.notes || '',
+    partyId: t.partyId || t.party?.id || '',
+    site: t.site || '',
+})
 
 /* ─────────────────────────────────────────────────────────────
    FORM FIELD  — reusable labeled input
@@ -453,41 +494,9 @@ const AllTrips: FC = () => {
 
     const openEdit = (t: VehicleTrip) => {
         const vehicle = t.vehicle
-        const lorry = isLorryVehicle(vehicle)
         setEditId(t.id)
         setEditVehicle(vehicle)
-        if (lorry) {
-            setForm({
-                tripDate: t.tripDate?.slice(0, 10) || '',
-                slipNo: t.slipNo || '',
-                leadKm: t.leadKm != null ? String(t.leadKm) : '',
-                uChainage: t.uChainage != null ? String(t.uChainage) : '',
-                rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
-                kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
-                rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
-                tonnage: t.tonnage != null ? String(t.tonnage) : '',
-                rentPerTonnage: t.rentPerTonnage != null ? String(t.rentPerTonnage) : '',
-                otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
-                bata: t.bata != null ? String(t.bata) : '',
-                diesel: t.diesel != null ? String(t.diesel) : '',
-                notes: t.notes || '',
-                partyId: t.partyId || t.party?.id || '',
-                site: t.site || '',
-            })
-        } else {
-            setForm({
-                tripDate: t.tripDate?.slice(0, 10) || '',
-                workType: (t.workType || 'bucket') as WorkType,
-                startingHours: t.startingHours != null ? String(t.startingHours) : '',
-                closingHours: t.closingHours != null ? String(t.closingHours) : '',
-                income: t.income != null ? String(t.income) : '',
-                bata: t.bata != null ? String(t.bata) : '',
-                diesel: t.diesel != null ? String(t.diesel) : '',
-                notes: t.notes || '',
-                partyId: t.partyId || t.party?.id || '',
-                site: t.site || '',
-            })
-        }
+        setForm(isLorryVehicle(vehicle) ? lorryFormFromTrip(t) : hitachiFormFromTrip(t))
         setModal(true)
     }
 
@@ -498,41 +507,9 @@ const AllTrips: FC = () => {
      */
     const handleCopyRow = (t: VehicleTrip) => {
         const vehicle = t.vehicle
-        const lorry = isLorryVehicle(vehicle)
         setEditId(null)
         setEditVehicle(vehicle)
-        if (lorry) {
-            setForm({
-                tripDate: t.tripDate?.slice(0, 10) || '',
-                slipNo: t.slipNo || '',
-                leadKm: t.leadKm != null ? String(t.leadKm) : '',
-                uChainage: t.uChainage != null ? String(t.uChainage) : '',
-                rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
-                kmDriven: t.kmDriven != null ? String(t.kmDriven) : '',
-                rentPerKm: t.rentPerKm != null ? String(t.rentPerKm) : '',
-                tonnage: t.tonnage != null ? String(t.tonnage) : '',
-                rentPerTonnage: t.rentPerTonnage != null ? String(t.rentPerTonnage) : '',
-                otherExpense: t.otherExpense != null ? String(t.otherExpense) : '',
-                bata: t.bata != null ? String(t.bata) : '',
-                diesel: t.diesel != null ? String(t.diesel) : '',
-                notes: t.notes || '',
-                partyId: t.partyId || t.party?.id || '',
-                site: t.site || '',
-            })
-        } else {
-            setForm({
-                tripDate: t.tripDate?.slice(0, 10) || '',
-                workType: (t.workType || 'bucket') as WorkType,
-                startingHours: t.startingHours != null ? String(t.startingHours) : '',
-                closingHours: t.closingHours != null ? String(t.closingHours) : '',
-                income: t.income != null ? String(t.income) : '',
-                bata: t.bata != null ? String(t.bata) : '',
-                diesel: t.diesel != null ? String(t.diesel) : '',
-                notes: t.notes || '',
-                partyId: t.partyId || t.party?.id || '',
-                site: t.site || '',
-            })
-        }
+        setForm(isLorryVehicle(vehicle) ? lorryFormFromTrip(t) : hitachiFormFromTrip(t))
         setModal(true)
         toast.success('Row duplicated', {
             description: 'Review the details and save to add it as a new trip.',
@@ -614,6 +591,9 @@ const AllTrips: FC = () => {
             { header: 'Rent/KM', key: 'rentPerKm', width: 10 },
             { header: 'Tonnage', key: 'tonnage', width: 10 },
             { header: 'Rent/Tonnage', key: 'rentPerTonnage', width: 13 },
+            { header: 'CFT', key: 'cubicFeet', width: 10 },
+            { header: 'CFT Rate', key: 'materialPricePerCft', width: 10 },
+            { header: 'Material Amount', key: 'materialAmount', width: 14 },
             { header: 'Starting Hours', key: 'startingHours', width: 14 },
             { header: 'Closing Hours', key: 'closingHours', width: 14 },
             { header: 'Hours Worked', key: 'hoursWorked', width: 14 },
@@ -649,6 +629,9 @@ const AllTrips: FC = () => {
                 rentPerKm: lorry && !isTonnage ? (t.rentPerKm ?? '') : '',
                 tonnage: lorry && isTonnage ? (t.tonnage ?? '') : '',
                 rentPerTonnage: lorry && isTonnage ? (t.rentPerTonnage ?? '') : '',
+                cubicFeet: lorry ? (t.cubicFeet ?? '') : '',
+                materialPricePerCft: lorry ? (t.materialPricePerCft ?? '') : '',
+                materialAmount: lorry ? (t.materialAmount ?? '') : '',
                 startingHours: !lorry ? (t.startingHours ?? '') : '',
                 closingHours: !lorry ? (t.closingHours ?? '') : '',
                 hoursWorked: !lorry ? (t.hoursWorked ?? '') : '',
@@ -661,7 +644,7 @@ const AllTrips: FC = () => {
         })
 
             // Right-align numeric columns
-            ;['leadKm', 'uChainage', 'kmDriven', 'rentPerKm', 'tonnage', 'rentPerTonnage', 'startingHours', 'closingHours', 'hoursWorked', 'bata', 'diesel', 'otherExpense', 'income']
+            ;['leadKm', 'uChainage', 'kmDriven', 'rentPerKm', 'tonnage', 'rentPerTonnage', 'cubicFeet', 'materialPricePerCft', 'materialAmount', 'startingHours', 'closingHours', 'hoursWorked', 'bata', 'diesel', 'otherExpense', 'income']
                 .forEach(key => {
                     const col = sheet.getColumn(key)
                     col.alignment = { horizontal: 'right' }
@@ -685,14 +668,26 @@ const AllTrips: FC = () => {
 
     const editIsLorry = isLorryVehicle(editVehicle)
 
-    const previewIncome = isLorryForm(form)
-        ? (form.rateType === 'tonnage'
-            ? (form.tonnage && form.rentPerTonnage
-                ? `₹${(Number(form.tonnage) * Number(form.rentPerTonnage) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-                : null)
-            : (form.kmDriven && form.rentPerKm
-                ? `₹${(Number(form.kmDriven) * Number(form.rentPerKm) - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-                : null))
+    // ── Auto-preview values (mirrors backend: freight + material − bata) ──
+    const cftValue = isLorryForm(form) && Number(form.cubicFeet) > 0 ? Number(form.cubicFeet) : 0
+
+    const materialAmount = (() => {
+        if (!isLorryForm(form) || !(cftValue > 0) || !Number(form.materialPricePerCft)) return 0
+        const raw = cftValue * Number(form.materialPricePerCft)
+        return Number((PRICE_PER_100_CFT ? raw / 100 : raw).toFixed(2))
+    })()
+
+    const freightAmount = !isLorryForm(form) ? 0 :
+        form.rateType === 'tonnage'
+            ? Number(form.tonnage || 0) * Number(form.rentPerTonnage || 0)
+            : Number(form.kmDriven || 0) * Number(form.rentPerKm || 0)
+
+    const previewIncome = isLorryForm(form) && (freightAmount > 0 || materialAmount > 0)
+        ? `₹${(freightAmount + materialAmount - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+        : null
+
+    const previewMaterial = materialAmount > 0
+        ? `₹${materialAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
         : null
 
     const previewHours = !isLorryForm(form) && form.startingHours && form.closingHours
@@ -703,6 +698,7 @@ const AllTrips: FC = () => {
     const totalIncome = useMemo(() => trips.reduce((s, t) => s + Number(t.income || 0), 0), [trips])
     const totalKm = useMemo(() => trips.reduce((s, t) => s + Number(t.kmDriven || 0), 0), [trips])
     const totalTonnage = useMemo(() => trips.reduce((s, t) => s + Number(t.tonnage || 0), 0), [trips])
+    const totalCft = useMemo(() => trips.reduce((s, t) => s + Number(t.cubicFeet || 0), 0), [trips])
     const totalHours = useMemo(() => trips.reduce((s, t) => s + Number(t.hoursWorked || 0), 0), [trips])
 
     return (
@@ -838,6 +834,7 @@ const AllTrips: FC = () => {
                                         <th style={stickyTh}>Site</th>
                                         <th style={stickyTh}>Type</th>
                                         <th style={stickyTh}>Qty / Hours</th>
+                                        <th style={stickyTh}>CFT</th>
                                         <th style={stickyTh}>Rate / Bata</th>
                                         <th style={stickyTh}>Other Exp / Diesel</th>
                                         <th style={{ ...stickyTh, textAlign: 'right' }}>Income</th>
@@ -847,7 +844,7 @@ const AllTrips: FC = () => {
                                 <tbody>
                                     {trips.length === 0 ? (
                                         <tr>
-                                            <td colSpan={10} style={{ padding: '40px 20px', textAlign: 'center' }}>
+                                            <td colSpan={11} style={{ padding: '40px 20px', textAlign: 'center' }}>
                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                                                     <Icon name="road" size={28} color={T.border} />
                                                     <span style={{ fontSize: 13, color: T.textMuted }}>No trips match the current filters</span>
@@ -884,6 +881,19 @@ const AllTrips: FC = () => {
                                                             ? <strong>{t.tonnage ?? '—'} t</strong>
                                                             : <strong>{t.kmDriven ?? '—'} km</strong>)
                                                         : <strong>{t.hoursWorked ?? '—'} hrs</strong>}
+                                                </td>
+                                                <td style={td(!t.cubicFeet)}>
+                                                    {lorry && t.cubicFeet ? (
+                                                        <>
+                                                            <strong>{Number(t.cubicFeet)} cft</strong>
+                                                            {t.materialPricePerCft ? (
+                                                                <div style={{ fontSize: 11, color: T.violet, marginTop: 2 }}>
+                                                                    @ {fmt(t.materialPricePerCft)}
+                                                                    {t.materialAmount ? ` = ${fmt(t.materialAmount)}` : ''}
+                                                                </div>
+                                                            ) : null}
+                                                        </>
+                                                    ) : '—'}
                                                 </td>
                                                 <td style={td(true)}>
                                                     {lorry
@@ -1002,6 +1012,9 @@ const AllTrips: FC = () => {
                             <StatPill icon="road" label="Total KM" value={`${totalKm.toFixed(2)} km`} accent={T.blue} />
                             {totalTonnage > 0 && (
                                 <StatPill icon="hash" label="Total Tonnage" value={`${totalTonnage.toFixed(2)} t`} accent={T.violet} />
+                            )}
+                            {totalCft > 0 && (
+                                <StatPill icon="hash" label="Total CFT" value={`${totalCft.toFixed(2)} cft`} accent={T.violet} />
                             )}
                             <StatPill icon="settings" label="Total Hours" value={`${totalHours.toFixed(2)} hrs`} accent={T.amber} />
                             <StatPill icon="rupee" label="Total Income" value={fmt(totalIncome)} accent={T.success}
@@ -1122,7 +1135,7 @@ const AllTrips: FC = () => {
                                     <input type="number" step="0.01" placeholder="e.g. 450"
                                         style={inputStyle(false)} {...field('rentPerTonnage')} />
                                 </Field>
-                                <Field label="Income (₹)" hint="Auto: Tonnage × Rate − Bata">
+                                <Field label="Income (₹)" hint="Auto: Tonnage × Rate + Material − Bata">
                                     <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                                 </Field>
                             </>
@@ -1136,7 +1149,7 @@ const AllTrips: FC = () => {
                                     <input type="number" step="0.01" placeholder="e.g. 175"
                                         style={inputStyle(false)} {...field('rentPerKm')} />
                                 </Field>
-                                <Field label="Income (₹)" hint="Auto: KM × Rate − Bata">
+                                <Field label="Income (₹)" hint="Auto: KM × Rate + Material − Bata">
                                     <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                                 </Field>
                             </>
@@ -1152,6 +1165,32 @@ const AllTrips: FC = () => {
                         <Field label="Other Expense (₹)">
                             <input type="number" placeholder="Tolls etc."
                                 style={inputStyle(false)} {...field('otherExpense')} />
+                        </Field>
+
+                        {/* ── Material (CFT) — optional ── */}
+                        <div style={{
+                            gridColumn: '1 / -1', paddingTop: 6, marginTop: 2,
+                            borderTop: `1px dashed ${T.border}`,
+                            display: 'flex', alignItems: 'baseline', gap: 8,
+                        }}>
+                            <span style={{ fontSize: 12, fontWeight: 800, color: T.violet, letterSpacing: '0.04em' }}>
+                                MATERIAL (CFT)
+                            </span>
+                            <span style={{ fontSize: 11, color: T.textMuted }}>
+                                Optional. Leave empty if no material is sold.
+                            </span>
+                        </div>
+
+                        <Field label="Cubic Feet (cft)">
+                            <input type="number" step="0.01" placeholder="e.g. 240"
+                                style={inputStyle(false)} {...field('cubicFeet')} />
+                        </Field>
+                        <Field label={PRICE_PER_100_CFT ? 'Price per 100 cft (₹)' : 'Price per cft (₹)'}>
+                            <input type="number" step="0.01" placeholder="e.g. 55"
+                                style={inputStyle(false)} {...field('materialPricePerCft')} />
+                        </Field>
+                        <Field label="Material Amount (₹)" hint="Auto: CFT × Price">
+                            <input readOnly style={inputStyle(true)} value={previewMaterial ?? '—'} />
                         </Field>
                     </>}
 

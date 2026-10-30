@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS  (identical to VehicleList)
 ───────────────────────────────────────────────────────────── */
-const T = {
+export const T = {
   navy: '#0f1629',
   navyMid: '#1e2a45',
   navyLight: '#2d3f5f',

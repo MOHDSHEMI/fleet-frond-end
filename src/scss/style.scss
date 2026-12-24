@@ -25,7 +25,9 @@
   // Dark mode surfaces
   $body-bg-dark:           #0f172a,
   $body-secondary-bg-dark: #1e293b,
-  $body-tertiary-bg-dark:  #0b1220,
+  // Must stay within CoreUI 5.10+ colour-translucent range of $body-bg-dark
+  // (a darker value fails the build). The real page colour is restored below.
+  $body-tertiary-bg-dark:  #131d33,
   $border-color-dark:      #1e293b,
 
   // Typography
@@ -576,6 +578,10 @@ h1, h2, h3, h4, h5, h6 { letter-spacing: -.015em; }
 
 // ── Dark mode ────────────────────────────────────────────────
 @include color-mode(dark) {
+  // Page background — darker than CoreUI can derive at compile time
+  --cui-tertiary-bg: #0b1220;
+  --cui-tertiary-bg-rgb: 11, 18, 32;
+
   body { background-color: var(--cui-tertiary-bg); }
 
   .app-header { --cui-header-bg: rgba(15, 23, 42, .78); }

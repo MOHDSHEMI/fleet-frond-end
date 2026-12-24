@@ -96,16 +96,16 @@ const WidgetsDropdown = ({ className, month }) => {
   const themeStyles = (
     <style>{`
       .st-widgets {
-        --cui-primary: 59, 75, 124;      /* Income  – deep indigo */
-        --cui-primary-rgb: 59, 75, 124;
-        --cui-info: 74, 124, 130;        /* Expense – slate teal  */
-        --cui-info-rgb: 74, 124, 130;
-        --cui-warning: 201, 151, 63;     /* Profit+ – warm gold   */
-        --cui-warning-rgb: 201, 151, 63;
-        --cui-danger: 181, 84, 74;       /* Profit- – muted brick */
-        --cui-danger-rgb: 181, 84, 74;
-        --cui-dark: 46, 54, 72;          /* Fleet   – charcoal navy */
-        --cui-dark-rgb: 46, 54, 72;
+        --cui-primary: 37, 99, 235;      /* Income  – blue    */
+        --cui-primary-rgb: 37, 99, 235;
+        --cui-info: 8, 145, 178;         /* Expense – cyan    */
+        --cui-info-rgb: 8, 145, 178;
+        --cui-warning: 5, 150, 105;      /* Profit+ – emerald */
+        --cui-warning-rgb: 5, 150, 105;
+        --cui-danger: 220, 38, 38;       /* Profit- – red     */
+        --cui-danger-rgb: 220, 38, 38;
+        --cui-dark: 15, 23, 42;          /* Fleet   – slate   */
+        --cui-dark-rgb: 15, 23, 42;
       }
       .st-widgets .card { border: none; }
 
@@ -154,7 +154,8 @@ const WidgetsDropdown = ({ className, month }) => {
 
   const { totals, vehicleCount, vehicles } = summary
 
-  const labels = vehicles.map(v => v.registrationNumber || v.name)
+  // Hitachi machines have no number plate — label them by name
+  const labels = vehicles.map(v => (v.type === 'hitachi' ? v.name : v.registrationNumber || v.name))
   const incomeData = vehicles.map(v => v.totalIncome)
   const profitData = vehicles.map(v => v.netProfit)
   // Expense isn't broken out per-vehicle by the API yet — approximated as income minus profit.

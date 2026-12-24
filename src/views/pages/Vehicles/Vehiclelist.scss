@@ -1,0 +1,331 @@
+// Vehicles list — page-specific layout on top of the shared UI kit (_ui.scss).
+
+.vlist-meta {
+  margin: -.5rem 0 0;
+  font-size: .8125rem;
+  color: var(--ui-text-3);
+
+  strong { color: var(--ui-text-2); font-weight: 600; }
+}
+
+.vlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.vcard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg);
+  transition: transform .2s var(--ui-ease), box-shadow .2s var(--ui-ease), border-color .2s var(--ui-ease);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--tone) 35%, var(--ui-border));
+    box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--tone) 45%, rgba(15, 23, 42, .35));
+    transform: translateY(-3px);
+  }
+
+  // ── Hero ──
+  &__hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: 1.125rem 1.25rem 1.25rem;
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+    background:
+      radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--tone) 22%, transparent) 0%, transparent 60%),
+      linear-gradient(180deg, var(--tone-soft), transparent);
+    border-bottom: 1px solid var(--ui-border);
+
+    &:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent); }
+  }
+
+  &__watermark {
+    position: absolute;
+    right: -1.25rem;
+    bottom: -1.75rem;
+    color: var(--tone);
+    opacity: .09;
+    pointer-events: none;
+    transform: rotate(-8deg);
+    transition: transform .35s var(--ui-ease), opacity .35s var(--ui-ease);
+  }
+
+  &:hover &__watermark { opacity: .14; transform: rotate(-4deg) scale(1.05); }
+
+  &__top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    margin-bottom: .25rem;
+  }
+
+  &__type {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .25rem .625rem .25rem .5rem;
+    font-size: .6875rem;
+    font-weight: 700;
+    color: var(--tone);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    background: var(--ui-surface);
+    border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+    border-radius: 999px;
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  &__name {
+    position: relative;
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.1875rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-text);
+  }
+
+  // Indian-style number plate (white in both themes, like the real thing)
+  &__plate {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    background: #fff;
+    border: 1.5px solid #1e293b;
+    border-radius: 6px;
+    box-shadow: 0 1px 0 rgba(15, 23, 42, .08);
+  }
+
+  &__plate-ind {
+    display: grid;
+    place-items: center;
+    padding: 0 .3125rem;
+    font-size: .5rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: .04em;
+    background: #1d4ed8;
+  }
+
+  &__plate-no {
+    padding: .1875rem .625rem;
+    font-family: var(--ui-font-mono);
+    font-size: .8125rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  // ── Specs ──
+  &__specs {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: .75rem;
+    padding: 1rem 1.25rem 0;
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: .25rem;
+      min-width: 0;
+      padding: .625rem .75rem;
+      background: var(--ui-surface-2);
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+    }
+  }
+
+  &__label {
+    font-size: .6875rem;
+    font-weight: 600;
+    color: var(--ui-text-3);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  &__metric {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    letter-spacing: -.02em;
+    color: var(--ui-text);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      margin-left: .25rem;
+      font-size: .75rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--ui-text-3);
+    }
+  }
+
+  &__value {
+    overflow: hidden;
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-text-2);
+  }
+
+  // ── Documents ──
+  &__docs {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: .5rem;
+    padding: .875rem 1.25rem 1.125rem;
+  }
+
+  &__doc {
+    --st: var(--ui-text-3);
+    --st-soft: var(--ui-surface-2);
+
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    min-width: 0;
+    padding: .5rem;
+    background: var(--st-soft);
+    border-radius: 8px;
+
+    &.is-danger  { --st: var(--ui-danger);  --st-soft: var(--ui-danger-soft); }
+    &.is-warn    { --st: var(--ui-warn);    --st-soft: var(--ui-warn-soft); }
+    &.is-success { --st: var(--ui-success); --st-soft: var(--ui-success-soft); }
+  }
+
+  &__doc-bar {
+    height: 3px;
+    margin-bottom: .3125rem;
+    background: var(--st);
+    border-radius: 999px;
+    opacity: .85;
+  }
+
+  &__doc.is-none &__doc-bar { opacity: .35; }
+
+  &__doc-label {
+    overflow: hidden;
+    font-size: .6875rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-text-2);
+  }
+
+  &__doc-state {
+    overflow: hidden;
+    font-size: .75rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--st);
+  }
+
+  // ── Footer ──
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem .75rem 1.25rem;
+    background: var(--ui-surface-2);
+    border-top: 1px solid var(--ui-border);
+  }
+
+  &__driver {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 0;
+
+    .ui-avatar.is-empty { color: var(--ui-text-3); background: var(--ui-surface-3); }
+  }
+
+  &__driver-name {
+    overflow: hidden;
+    font-size: .8125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ui-text);
+  }
+
+  &__driver-role {
+    font-size: .6875rem;
+    color: var(--ui-text-3);
+  }
+
+  &__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .25rem;
+  }
+
+  &__view {
+    margin-left: .25rem;
+    color: var(--tone) !important;
+    background: var(--tone-soft) !important;
+    border-color: transparent !important;
+
+    &:hover { color: #fff !important; background: var(--tone) !important; }
+  }
+}
+
+.vcard-skeleton {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 330px;
+}
+
+.vform-readonly {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  height: 2.5rem;
+  padding: 0 .875rem;
+  font-size: .875rem;
+  color: var(--ui-text-3);
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-sm);
+
+  .ui-badge { margin-left: auto; }
+}
+
+@media (max-width: 640px) {
+  .vlist-grid { grid-template-columns: 1fr; }
+}
+
+// Hitachi: no number plate — show a quiet descriptor instead
+.vcard__machine {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--ui-text-2);
+}

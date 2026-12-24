@@ -17,6 +17,7 @@ import {
 import CIcon from '@coreui/icons-react'
 import { cilLockLocked, cilLockUnlocked, cilUser, cilPeople } from '@coreui/icons'
 import { registerUser } from '../../../services/authService'
+import logo from '../../../assets/brand/sinan-logo.png'
 
 const Register = () => {
   const navigate = useNavigate()
@@ -64,15 +65,16 @@ const Register = () => {
   }
 
   return (
-    <div className="bg-body-tertiary min-vh-100 d-flex flex-row align-items-center">
+    <div className="auth-page min-vh-100 d-flex flex-row align-items-center">
       <CContainer>
         <CRow className="justify-content-center">
           <CCol md={9} lg={7} xl={6}>
-            <CCard className="mx-4">
-              <CCardBody className="p-4">
+            <CCard className="mx-4 auth-card">
+              <CCardBody className="p-4 p-md-5">
                 <CForm onSubmit={handleRegister}>
-                  <h1>Register</h1>
-                  <p className="text-body-secondary">Create your account</p>
+                  <img src={logo} alt="Sinan Trading" className="auth-card__logo" />
+                  <h1 className="auth-card__title">Create your account</h1>
+                  <p className="auth-card__subtitle">Register a new user for Sinan Trading fleet management</p>
 
                   {error && <CAlert color="danger">{error}</CAlert>}
                   {success && <CAlert color="success">{success}</CAlert>}
@@ -146,7 +148,7 @@ const Register = () => {
                   </CInputGroup>
 
                   <div className="d-grid">
-                    <CButton color="success" type="submit" disabled={loading}>
+                    <CButton color="primary" type="submit" size="lg" disabled={loading}>
                       {loading ? 'Creating Account...' : 'Create Account'}
                     </CButton>
                   </div>

@@ -4,38 +4,7 @@ import {
 } from '../../../services/Parties.Service'
 import PartyModal, { STEPS } from './PartiesModal'
 import { useNavigate } from 'react-router-dom'
-
-/* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS  (identical to VehicleList)
-───────────────────────────────────────────────────────────── */
-export const T = {
-  navy: '#0f1629',
-  navyMid: '#1e2a45',
-  navyLight: '#2d3f5f',
-  blue: '#2563eb',
-  blueLight: '#eff6ff',
-  blueMid: '#bfdbfe',
-  amber: '#d97706',
-  amberLight: '#fffbeb',
-  amberMid: '#fde68a',
-  slate: '#64748b',
-  slateLight: '#f8fafc',
-  border: '#e2e8f0',
-  borderHover: '#cbd5e1',
-  white: '#ffffff',
-  textPrimary: '#0f172a',
-  textSecond: '#475569',
-  textMuted: '#94a3b8',
-  danger: '#dc2626',
-  dangerLight: '#fef2f2',
-  dangerBorder: '#fecaca',
-  success: '#16a34a',
-  successLight: '#f0fdf4',
-  warn: '#ea580c',
-  warnLight: '#fff7ed',
-  violet: '#7c3aed',
-  violetLight: '#f5f3ff',
-}
+import { T, alpha } from '../../../theme/tokens'
 
 const Icon = ({ name, size = 16, color = 'currentColor', style: sx ,onClick}) => {
   const paths = {
@@ -126,7 +95,7 @@ const DeleteConfirm = ({ party, onConfirm, onCancel, deleting }) => (
         <button onClick={onConfirm} disabled={deleting}
           style={{
             flex: 1, padding: '9px 0', borderRadius: 8, border: 'none',
-            background: deleting ? '#fca5a5' : T.danger, color: T.white,
+            background: deleting ? '#fca5a5' : T.danger, color: '#fff',
             fontSize: 13, fontWeight: 700, cursor: deleting ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
           }}>
@@ -294,54 +263,22 @@ const PartiesList = () => {
   }
 
   return (
-    <div style={{
-      minHeight: '100vh', background: '#f1f5f9',
-      fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif"
-    }}>
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        input:focus, select:focus, textarea:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
-      `}</style>
-
+    <div className="ui-page legacy-page">
       {/* ── Page header ── */}
-      <div style={{ background: T.white, borderBottom: `1px solid ${T.border}`, padding: '20px 28px' }}>
-        <div style={{
-          maxWidth: 1100, margin: '0 auto',
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              width: 38, height: 38, borderRadius: 9, background: T.blueLight,
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}>
-              <Icon name="folder" size={18} color={T.blue} />
-            </div>
-            <div>
-              <h1 style={{
-                margin: 0, fontSize: 20, fontWeight: 800,
-                color: T.textPrimary, letterSpacing: '-0.02em'
-              }}>Parties</h1>
-              <p style={{ margin: '2px 0 0', fontSize: 13, color: T.textMuted }}>
-                Customers, vendors and contractors
-              </p>
-            </div>
-          </div>
-
-          <button onClick={openAdd}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7,
-              padding: '9px 18px', borderRadius: 8, border: 'none',
-              background: T.navy, color: T.white,
-              fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'opacity 0.12s'
-            }}
-            onMouseEnter={e => e.currentTarget.style.opacity = '0.88'}
-            onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
-            <Icon name="plus" size={14} color="#fff" /> Add Party
+      <div className="ui-page-header">
+        <div>
+          <span className="ui-eyebrow">Directory</span>
+          <h1 className="ui-page-header__title">Parties</h1>
+          <p className="ui-page-header__subtitle">Customers, vendors and contractors you work with</p>
+        </div>
+        <div className="ui-page-header__actions">
+          <button type="button" className="ui-btn ui-btn--primary" onClick={openAdd}>
+            <Icon name="plus" size={15} /> Add Party
           </button>
         </div>
       </div>
 
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: 28 }}>
+      <div>
 
         {/* ── Error banner ── */}
         {error && (
@@ -427,9 +364,9 @@ const PartiesList = () => {
                     </tr>
                   ) : parties.map((p, i) => (
                     <tr key={p.id}
-                      style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
+                      style={{ background: i % 2 === 0 ? T.white : alpha(T.slateLight, '80') }}
                       onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
-                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80'}>
+                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : alpha(T.slateLight, '80')}>
                       <td style={td()}>
                         <div
                           style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}

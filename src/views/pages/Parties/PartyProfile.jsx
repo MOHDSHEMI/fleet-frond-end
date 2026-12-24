@@ -9,38 +9,8 @@ import {
     updateCommitment,
     deleteCommitment,
 } from '../../../services/Parties.Service'
+import { T, alpha } from '../../../theme/tokens'
 
-/* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS  (identical to TripTab / VehicleDetail)
-───────────────────────────────────────────────────────────── */
-const T = {
-    navy: '#0f1629',
-    navyMid: '#1e2a45',
-    navyLight: '#2d3f5f',
-    blue: '#2563eb',
-    blueLight: '#eff6ff',
-    blueMid: '#bfdbfe',
-    amber: '#d97706',
-    amberLight: '#fffbeb',
-    amberMid: '#fde68a',
-    slate: '#64748b',
-    slateLight: '#f8fafc',
-    border: '#e2e8f0',
-    borderHover: '#cbd5e1',
-    white: '#ffffff',
-    textPrimary: '#0f172a',
-    textSecond: '#475569',
-    textMuted: '#94a3b8',
-    danger: '#dc2626',
-    dangerLight: '#fef2f2',
-    dangerBorder: '#fecaca',
-    success: '#16a34a',
-    successLight: '#f0fdf4',
-    warn: '#ea580c',
-    warnLight: '#fff7ed',
-    violet: '#7c3aed',
-    violetLight: '#f5f3ff',
-}
 
 /* ─────────────────────────────────────────────────────────────
    SVG ICONS
@@ -80,7 +50,7 @@ const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
 const STATUS = {
     pending: { bg: T.amberLight, color: T.amber, border: T.amberMid },
     partial: { bg: T.blueLight, color: T.blue, border: T.blueMid },
-    paid: { bg: T.successLight, color: T.success, border: '#bbf7d0' },
+    paid: { bg: T.successLight, color: T.success, border: T.successMid },
 }
 
 const EMPTY_FORM = {
@@ -120,8 +90,8 @@ const inputStyle = (readOnly) => ({
 const StatPill = ({ icon, label, value, accent, style: sx }) => (
     <div style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        padding: '10px 16px', borderRadius: 8, background: accent + '12',
-        border: `1px solid ${accent}30`, ...sx,
+        padding: '10px 16px', borderRadius: 8, background: alpha(accent, '12'),
+        border: `1px solid ${alpha(accent, '30')}`, ...sx,
     }}>
         <Icon name={icon} size={14} color={accent} />
         <span style={{ fontSize: 12, color: T.textMuted }}>{label}</span>
@@ -139,10 +109,10 @@ const Btn = ({ onClick, disabled, variant = 'primary', size = 'md', children, st
         fontFamily: 'inherit', opacity: disabled ? 0.6 : 1, ...sx,
     }
     const variants = {
-        primary: { background: T.navy, color: T.white, borderColor: T.navy },
+        primary: { background: T.navy, color: '#fff', borderColor: T.navy },
         secondary: { background: T.white, color: T.textSecond, borderColor: T.border },
         danger: { background: T.dangerLight, color: T.danger, borderColor: T.dangerBorder },
-        dangerSolid: { background: T.danger, color: T.white, borderColor: T.danger },
+        dangerSolid: { background: T.danger, color: '#fff', borderColor: T.danger },
     }
     return (
         <button type={type || 'button'} style={{ ...base, ...variants[variant] }} onClick={onClick} disabled={disabled}
@@ -327,32 +297,20 @@ export default function PartyProfile() {
     if (!party) return <div style={{ textAlign: 'center', padding: 60, color: T.textMuted }}>Party not found</div>
 
     return (
-        <div style={{
-            fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif",
-            padding: '24px', maxWidth: 1200, margin: '0 auto',
-        }}>
+        <div className="legacy-page">
             <Toaster
                 position="bottom-right"
                 toastOptions={{
                     style: {
                         background: T.white, border: `1px solid ${T.border}`, borderRadius: 10,
                         boxShadow: '0 12px 32px rgba(15,22,41,0.14)',
-                        fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif",
                         fontSize: 13, color: T.textPrimary, padding: '14px 16px',
                     },
                 }}
             />
-            <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        input:focus, select:focus, textarea:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
-      `}</style>
 
             {/* ── back ── */}
-            <button onClick={() => navigate(-1)} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: T.textSecond, fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 18,
-            }}>
+            <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => navigate(-1)} style={{ marginBottom: 16 }}>
                 <Icon name="back" size={14} /> Back
             </button>
 
@@ -374,20 +332,21 @@ export default function PartyProfile() {
             {/* ── party header card ── */}
             <div style={{
                 display: 'flex', alignItems: 'center', gap: 18,
-                background: T.navy, borderRadius: 14, padding: '22px 26px', marginBottom: 18,
-                boxShadow: '0 12px 32px rgba(15,22,41,0.18)',
+                background: 'radial-gradient(120% 140% at 100% 0%, rgba(99,102,241,0.45) 0%, transparent 55%), linear-gradient(135deg, #0f172a 0%, #172554 60%, #1e3a8a 100%)',
+                borderRadius: 16, padding: '24px 28px', marginBottom: 18,
+                border: '1px solid rgba(255,255,255,0.06)', boxShadow: 'var(--ui-shadow-md)',
             }}>
                 <div style={{
                     width: 52, height: 52, borderRadius: 12, background: 'rgba(255,255,255,0.08)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                     border: '1px solid rgba(255,255,255,0.12)',
                 }}>
-                    <span style={{ fontSize: 20, fontWeight: 800, color: T.white }}>
+                    <span style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>
                         {party.name?.charAt(0)?.toUpperCase() || '?'}
                     </span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: T.white }}>{party.name}</h2>
+                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#fff' }}>{party.name}</h2>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 8 }}>
                         {party.location && (
                             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: 'rgba(255,255,255,0.7)' }}>
@@ -440,7 +399,7 @@ export default function PartyProfile() {
                         {' '}commitment{commitments.length !== 1 ? 's' : ''}
                     </span>
                 </div>
-                <Btn onClick={openCreate}><Icon name="plus" size={13} color={T.white} /> Add Commitment</Btn>
+                <Btn onClick={openCreate}><Icon name="plus" size={13} color="#fff" /> Add Commitment</Btn>
             </div>
 
             {/* ── table ── */}
@@ -471,9 +430,9 @@ export default function PartyProfile() {
                                 </tr>
                             ) : commitments.map((c, i) => (
                                 <tr key={c.id}
-                                    style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
+                                    style={{ background: i % 2 === 0 ? T.white : alpha(T.slateLight, '80') }}
                                     onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
-                                    onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80'}>
+                                    onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : alpha(T.slateLight, '80')}>
                                     <td style={td()}>
                                         {c.date ? new Date(c.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}
                                     </td>
@@ -546,10 +505,10 @@ export default function PartyProfile() {
                         {saving
                             ? <><div style={{
                                 width: 12, height: 12, border: '2px solid rgba(255,255,255,0.4)',
-                                borderTopColor: T.white, borderRadius: '50%',
+                                borderTopColor: '#fff', borderRadius: '50%',
                                 animation: 'spin 0.7s linear infinite'
                             }} /> Saving…</>
-                            : <><Icon name="check" size={13} color={T.white} /> {editingId ? 'Save Changes' : 'Create'}</>
+                            : <><Icon name="check" size={13} color="#fff" /> {editingId ? 'Save Changes' : 'Create'}</>
                         }
                     </Btn>
                 </>}

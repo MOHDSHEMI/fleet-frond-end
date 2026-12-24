@@ -1,13 +1,6 @@
 import React from 'react'
+import { T } from '../../../theme/tokens'
 
-const T = {
-  navy:'#0f1629', blue:'#2563eb', blueLight:'#eff6ff', blueMid:'#bfdbfe',
-  border:'#e2e8f0', white:'#ffffff', slateLight:'#f8fafc', slate:'#64748b',
-  textPrimary:'#0f172a', textSecond:'#475569', textMuted:'#94a3b8',
-  danger:'#dc2626', dangerLight:'#fef2f2', dangerBorder:'#fecaca',
-  success:'#16a34a', successLight:'#f0fdf4', successMid:'#bbf7d0',
-  warn:'#ea580c', warnLight:'#fff7ed', warnBorder:'#fed7aa',
-}
 
 const fmt = (n) =>
   `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
@@ -78,7 +71,7 @@ const SummaryTab = ({ summary, vehicleType }) => {
   const { tripSummary: ts, payments: pm, costs, alerts } = summary
 
   return (
-    <div style={{ fontFamily:"'Geist','DM Sans',system-ui,sans-serif", maxWidth:560 }}>
+    <div style={{ maxWidth:560 }}>
 
       {alerts?.insuranceAlert && (
         <AlertBand icon="alert" bg={T.dangerLight} border={T.dangerBorder} color={T.danger}>

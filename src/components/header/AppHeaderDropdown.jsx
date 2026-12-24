@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import {
   CAvatar,
-  CBadge,
   CDropdown,
   CDropdownDivider,
   CDropdownHeader,
@@ -9,34 +8,25 @@ import {
   CDropdownMenu,
   CDropdownToggle,
 } from '@coreui/react'
-import {
-  cilBell,
-  cilCreditCard,
-  cilCommentSquare,
-  cilEnvelopeOpen,
-  cilFile,
-  cilLockLocked,
-  cilSettings,
-  cilTask,
-  cilUser,
-} from '@coreui/icons'
+import { cilLockLocked, cilSettings, cilUser } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
-import { jwtDecode } from 'jwt-decode'
-import avatar8 from './../../assets/images/avatars/8.jpg'
 import { useNavigate } from 'react-router-dom'
+import avatar8 from './../../assets/images/avatars/8.jpg'
 import { getProfile } from '../../services/Vehicleservice'
 
 const AppHeaderDropdown = () => {
   const navigate = useNavigate()
-  const [role, setRole] = useState(null)
+  const [user, setUser] = useState(null)
 
   useEffect(() => {
     getProfile()
-      .then((u) => setRole(u.role))
-      .catch(() => setRole(null))
+      .then(setUser)
+      .catch(() => setUser(null))
   }, [])
 
-  const isAdmin = role === 'admin'
+  const isAdmin = user?.role === 'admin'
+  const displayName = user?.name || user?.email?.split('@')[0]
+
   const handleLogout = () => {
     localStorage.removeItem('token')
     navigate('/login')
@@ -44,67 +34,32 @@ const AppHeaderDropdown = () => {
 
   return (
     <CDropdown variant="nav-item">
-      <CDropdownToggle placement="bottom-end" className="py-0 pe-0" caret={false}>
+      <CDropdownToggle placement="bottom-end" className="app-user py-0 pe-0" caret={false}>
         <CAvatar src={avatar8} size="md" />
+        {displayName && (
+          <span className="app-user__meta d-none d-md-flex">
+            <span className="app-user__name">{displayName}</span>
+            {user?.role && <span className="app-user__role">{user.role}</span>}
+          </span>
+        )}
       </CDropdownToggle>
-      <CDropdownMenu className="pt-0" placement="bottom-end">
-        <CDropdownHeader className="bg-body-secondary fw-semibold mb-2">Account</CDropdownHeader>
-        <CDropdownItem href="#">
-          <CIcon icon={cilBell} className="me-2" />
-          Updates
-          <CBadge color="info" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilEnvelopeOpen} className="me-2" />
-          Messages
-          <CBadge color="success" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilTask} className="me-2" />
-          Tasks
-          <CBadge color="danger" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilCommentSquare} className="me-2" />
-          Comments
-          <CBadge color="warning" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        <CDropdownHeader className="bg-body-secondary fw-semibold my-2">Settings</CDropdownHeader>
-        <CDropdownItem onClick={() => navigate('/profile')} style={{ cursor: 'pointer' }}>
+      <CDropdownMenu className="app-user__menu pt-0" placement="bottom-end">
+        <CDropdownHeader className="app-user__header">
+          <span className="fw-semibold">{displayName || 'Account'}</span>
+          {user?.email && <small className="d-block text-body-secondary">{user.email}</small>}
+        </CDropdownHeader>
+        <CDropdownItem as="button" type="button" onClick={() => navigate('/profile')}>
           <CIcon icon={cilUser} className="me-2" />
           Profile
         </CDropdownItem>
         {isAdmin && (
-          <CDropdownItem onClick={() => navigate('/settings')} style={{ cursor: 'pointer' }}>
+          <CDropdownItem as="button" type="button" onClick={() => navigate('/settings')}>
             <CIcon icon={cilSettings} className="me-2" />
             Settings
           </CDropdownItem>
         )}
-        <CDropdownItem href="#">
-          <CIcon icon={cilCreditCard} className="me-2" />
-          Payments
-          <CBadge color="secondary" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem>
-        {/* <CDropdownItem href="#">
-          <CIcon icon={cilFile} className="me-2" />
-          Projects
-          <CBadge color="primary" className="ms-2">
-            42
-          </CBadge>
-        </CDropdownItem> */}
         <CDropdownDivider />
-        <CDropdownDivider />
-        <CDropdownItem onClick={handleLogout} style={{ cursor: 'pointer' }}>
+        <CDropdownItem as="button" type="button" className="text-danger" onClick={handleLogout}>
           <CIcon icon={cilLockLocked} className="me-2" />
           Logout
         </CDropdownItem>

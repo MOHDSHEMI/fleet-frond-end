@@ -13,7 +13,7 @@ export type VehicleType = 'lorry' | 'hitachi'
 export type WorkType = 'bucket' | 'breaker'
 
 /** Lorry rate basis — drives which pair of qty/rate fields apply. */
-export type RateType = 'km' | 'tonnage'
+export type RateType = 'km' | 'tonnage' | 'cft'
 
 /* ── Core entities ─────────────────────────────────────────── */
 
@@ -58,10 +58,11 @@ export interface VehicleTrip {
   rentPerTonnage?: number | null
   otherExpense?: number | null
 
-  // ── Lorry: optional CFT (material) ──
+  // ── Lorry: CFT basis (rateType = cft) ──
   cubicFeet?: number | null
   materialPricePerCft?: number | null
   materialAmount?: number | null
+  materialName?: string | null
 
   // ── Hitachi-only fields ──
   workType?: WorkType | null
@@ -143,9 +144,10 @@ export interface LorryTripForm {
   notes: string
   partyId: string
   site: string
-  // CFT (optional)
+  // CFT basis
   cubicFeet: string
   materialPricePerCft: string
+  materialName: string
 }
 
 /** Edit-form state for a hitachi trip (same string-input rationale). */

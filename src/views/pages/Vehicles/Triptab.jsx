@@ -14,6 +14,25 @@ const loadExcelJS = () => import('exceljs').then((m) => m.default)
 ───────────────────────────────────────────────────────────── */
 const PRICE_PER_100_CFT = false
 
+/* ── Trip basis: exactly ONE per lorry trip ── */
+const BASES = [
+  { key: 'km',      label: 'KM basis',      sub: 'Distance × rate per km',   tone: 'primary' },
+  { key: 'tonnage', label: 'Tonnage basis', sub: 'Weight × rate per ton',    tone: 'warn' },
+  { key: 'cft',     label: 'CFT basis',     sub: 'Cubic feet × price per cft', tone: 'violet' },
+]
+// fields belonging to the OTHER bases — cleared when a basis is picked
+const BASIS_CLEAR = {
+  km:      { tonnage: '', rentPerTonnage: '', cubicFeet: '', materialPricePerCft: '', materialName: '' },
+  tonnage: { kmDriven: '', rentPerKm: '', cubicFeet: '', materialPricePerCft: '', materialName: '' },
+  cft:     { kmDriven: '', rentPerKm: '', tonnage: '', rentPerTonnage: '' },
+}
+const BASIS_LABEL = { km: 'KM', tonnage: 'Tonnage', cft: 'CFT' }
+// suggestions for the optional Material field (free text is allowed too)
+const MATERIALS = ['M-Sand', 'P-Sand', 'Quarry Dust', 'Metal 6mm', 'Metal 12mm', 'Metal 20mm', 'Metal 40mm', 'GSB', 'WMM', 'Boulder', 'Laterite Stone', 'Soil']
+const basisOf = (t) => t.rateType || (t.cubicFeet && !t.kmDriven && !t.tonnage ? 'cft' : t.tonnage ? 'tonnage' : 'km')
+const basisQty  = (t) => ({ km: t.kmDriven, tonnage: t.tonnage, cft: t.cubicFeet })[basisOf(t)]
+const basisRate = (t) => ({ km: t.rentPerKm, tonnage: t.rentPerTonnage, cft: t.materialPricePerCft })[basisOf(t)]
+
 /* ─────────────────────────────────────────────────────────────
    SVG ICONS  (identical to VehicleDetail + copy icon)
 ───────────────────────────────────────────────────────────── */
@@ -58,8 +77,8 @@ const EMPTY_LORRY = {
   rateType: 'km', kmDriven: '', rentPerKm: '',
   tonnage: '', rentPerTonnage: '', bata: '', diesel: '',
   otherExpense: '', notes: '', partyId: '', site: '',
-  // CFT (optional)
-  cubicFeet: '', materialPricePerCft: '',
+  // CFT basis
+  cubicFeet: '', materialPricePerCft: '', materialName: '',
 }
 const EMPTY_HITACHI = {
   tripDate: '', workType: 'bucket', startingHours: '',
@@ -71,7 +90,7 @@ const lorryFormFromTrip = (t) => ({
   tripDate: t.tripDate?.slice(0, 10) || '',
   slipNo: t.slipNo || '',
   leadKm: t.leadKm ?? '',
-  rateType: t.rateType || (t.tonnage ? 'tonnage' : 'km'),
+  rateType: basisOf(t),
   kmDriven: t.kmDriven ?? '',
   rentPerKm: t.rentPerKm ?? '',
   tonnage: t.tonnage ?? '',
@@ -84,6 +103,7 @@ const lorryFormFromTrip = (t) => ({
   site: t.site || '',
   cubicFeet: t.cubicFeet ?? '',
   materialPricePerCft: t.materialPricePerCft ?? '',
+  materialName: t.materialName || '',
 })
 
 /* ─────────────────────────────────────────────────────────────
@@ -265,6 +285,9 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
     onChange: e => setForm(prev => ({ ...prev, [k]: e.target.value })),
   })
 
+  // Pick the trip basis — clears the fields of the other two bases
+  const setBasis = (rateType) => setForm(prev => ({ ...prev, rateType, ...BASIS_CLEAR[rateType] }))
+
   const openEdit = (t) => {
     setEditId(t.id)
     if (isLorry) {
@@ -294,6 +317,8 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
         if (v !== '')
           payload[k] = isNaN(v) || (typeof v === 'string' && v.includes('-')) ? v : Number(v)
       })
+      if (payload.materialName != null) payload.materialName = String(form.materialName).trim()
+      if (isLorry && form.rateType === 'cft' && !String(form.materialName || '').trim()) payload.materialName = null
       if (editId) {
         await updateTrip(editId, payload)
         toast.success('Trip updated', {
@@ -330,7 +355,7 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
     const ws = wb.addWorksheet(isLorry ? 'Lorry Trips' : 'Hitachi Trips')
 
     const columns = isLorry
-      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'CFT', 'CFT RATE', 'RENT', 'BATA', 'DIESEL', 'OTHER EXP', 'NOTES']
+      ? ['DATE', 'PARTY', 'SITE', 'SLIP NO', 'LEAD KM', 'BASIS', 'QTY', 'RATE', 'CFT', 'CFT RATE', 'RENT', 'BATA', 'DIESEL', 'OTHER EXP', 'NOTES', 'MATERIAL']
       : ['DATE', 'PARTY', 'SITE', 'WORK TYPE', 'START HR', 'CLOSE HR', 'HOURS', 'INCOME', 'BATA', 'DIESEL', 'NOTES']
 
     // Title row
@@ -356,14 +381,14 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
       const row = isLorry
         ? [
           new Date(t.tripDate), t.party?.name || '', t.site || '', t.slipNo || '',
-          t.leadKm ?? '', t.rateType === 'tonnage' ? 'Tonnage' : 'KM',
-          (t.rateType === 'tonnage' ? t.tonnage : t.kmDriven) ?? '',
-          (t.rateType === 'tonnage' ? t.rentPerTonnage : t.rentPerKm) ?? '',
+          t.leadKm ?? '', BASIS_LABEL[basisOf(t)],
+          basisQty(t) ?? '',
+          basisRate(t) ?? '',
           t.cubicFeet ?? '', t.materialPricePerCft ?? '',
           t.income ?? (t.rateType === 'tonnage'
             ? (t.tonnage && t.rentPerTonnage ? Number(t.tonnage) * Number(t.rentPerTonnage) : '')
             : (t.kmDriven && t.rentPerKm ? Number(t.kmDriven) * Number(t.rentPerKm) : '')),
-          t.bata ?? '', t.diesel ?? '', t.otherExpense ?? '', t.notes || '',
+          t.bata ?? '', t.diesel ?? '', t.otherExpense ?? '', t.notes || '', t.materialName || '',
         ]
         : [
           new Date(t.tripDate), t.party?.name || '', t.site || '', t.workType || '',
@@ -468,7 +493,7 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
   }
 
   // ── Auto-preview values (mirrors backend: freight + material − bata) ──
-  const cftValue = Number(form.cubicFeet) > 0 ? Number(form.cubicFeet) : 0
+  const cftValue = form.rateType === 'cft' && Number(form.cubicFeet) > 0 ? Number(form.cubicFeet) : 0
 
   const materialAmount = (() => {
     if (!isLorry || !(cftValue > 0) || !Number(form.materialPricePerCft)) return 0
@@ -477,18 +502,14 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
   })()
 
   const freightAmount = !isLorry ? 0 :
-    form.rateType === 'tonnage'
-      ? Number(form.tonnage || 0) * Number(form.rentPerTonnage || 0)
-      : Number(form.kmDriven || 0) * Number(form.rentPerKm || 0)
+    form.rateType === 'tonnage' ? Number(form.tonnage || 0) * Number(form.rentPerTonnage || 0)
+    : form.rateType === 'cft'   ? 0
+    : Number(form.kmDriven || 0) * Number(form.rentPerKm || 0)
 
   const previewIncome = !isLorry ? null :
     (freightAmount > 0 || materialAmount > 0)
       ? `₹${(freightAmount + materialAmount - Number(form.bata || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
       : null
-
-  const previewMaterial = materialAmount > 0
-    ? `₹${materialAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-    : null
 
   const previewHours = isLorry ? null :
     (form.startingHours && form.closingHours
@@ -653,17 +674,20 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
                           <span style={{
                             display: 'inline-flex', padding: '3px 9px', borderRadius: 20,
                             fontSize: 11, fontWeight: 600, textTransform: 'capitalize',
-                            background: t.rateType === 'tonnage' ? T.violetLight : T.blueLight,
-                            color: t.rateType === 'tonnage' ? T.violet : T.blue,
-                            border: `1px solid ${t.rateType === 'tonnage' ? alpha(T.violet, '40') : T.blueMid}`,
+                            background: { km: T.blueLight, tonnage: T.amberLight, cft: T.violetLight }[basisOf(t)],
+                            color: { km: T.blue, tonnage: T.amber, cft: T.violet }[basisOf(t)],
+                            border: `1px solid ${{ km: T.blueMid, tonnage: T.amberMid, cft: alpha(T.violet, '40') }[basisOf(t)]}`,
                           }}>
-                            {t.rateType === 'tonnage' ? 'Tonnage' : 'KM'}
+                            {BASIS_LABEL[basisOf(t)]}
                           </span>
                         </td>
-                        <td style={td()}><strong>{t.rateType === 'tonnage' ? t.tonnage : t.kmDriven}</strong></td>
-                        <td style={td(true)}>{fmt(t.rateType === 'tonnage' ? t.rentPerTonnage : t.rentPerKm)}</td>
+                        <td style={td()}><strong>{basisQty(t) ?? '—'}</strong></td>
+                        <td style={td(true)}>{fmt(basisRate(t))}</td>
                         <td style={td(!t.cubicFeet)}>
                           {t.cubicFeet ? <strong>{t.cubicFeet}</strong> : '—'}
+                          {t.materialName && (
+                            <div style={{ fontSize: 11, color: T.violet, marginTop: 2, whiteSpace: 'nowrap' }}>{t.materialName}</div>
+                          )}
                         </td>
                         <td style={td(!t.materialAmount)}>
                           {t.materialAmount ? fmt(t.materialAmount) : '—'}
@@ -825,14 +849,42 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
               <input type="number" step="0.01" placeholder="e.g. 21.40"
                 style={inputStyle(false)} {...field('leadKm')} />
             </Field>
-            <Field label="Rate Basis">
-              <select style={{ ...inputStyle(false), cursor: 'pointer' }} {...field('rateType')}>
-                <option value="km">KM Basis</option>
-                <option value="tonnage">Tonnage Basis</option>
-              </select>
-            </Field>
+            <div className="basis-field">
+              <span className="basis-field__label">Trip basis <em>— choose one</em></span>
+              <div className="basis-picker" role="radiogroup" aria-label="Trip basis">
+                {BASES.map(b => (
+                  <button key={b.key} type="button" role="radio" aria-checked={form.rateType === b.key}
+                    className={`basis-picker__opt tone-${b.tone}`} onClick={() => setBasis(b.key)}>
+                    <span className="basis-picker__dot" />
+                    <span className="basis-picker__title">{b.label}</span>
+                    <span className="basis-picker__sub">{b.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {form.rateType === 'tonnage' ? (
+            {form.rateType === 'cft' ? (
+              <>
+                <Field label="Material" hint="Optional — e.g. M-Sand, Metal 20mm">
+                  <input list="cft-materials" placeholder="Which material?" autoComplete="off"
+                    style={inputStyle(false)} {...field('materialName')} />
+                  <datalist id="cft-materials">
+                    {MATERIALS.map(m => <option key={m} value={m} />)}
+                  </datalist>
+                </Field>
+                <Field label="Cubic Feet (cft)" required>
+                  <input type="number" step="0.01" placeholder="e.g. 240"
+                    style={inputStyle(false)} {...field('cubicFeet')} />
+                </Field>
+                <Field label={PRICE_PER_100_CFT ? 'Price per 100 cft (₹)' : 'Price per cft (₹)'}>
+                  <input type="number" step="0.01" placeholder="e.g. 55"
+                    style={inputStyle(false)} {...field('materialPricePerCft')} />
+                </Field>
+                <Field label="Income (₹)" hint="Auto: CFT × Price − Bata">
+                  <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
+                </Field>
+              </>
+            ) : form.rateType === 'tonnage' ? (
               <>
                 <Field label="Tonnage" required>
                   <input type="number" step="0.01" placeholder="e.g. 12.5"
@@ -842,7 +894,7 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
                   <input type="number" step="0.01" placeholder="e.g. 450"
                     style={inputStyle(false)} {...field('rentPerTonnage')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: Tonnage × Rate + Material − Bata">
+                <Field label="Income (₹)" hint="Auto: Tonnage × Rate − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>
@@ -856,7 +908,7 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
                   <input type="number" step="0.01" placeholder="e.g. 175"
                     style={inputStyle(false)} {...field('rentPerKm')} />
                 </Field>
-                <Field label="Income (₹)" hint="Auto: KM × Rate + Material − Bata">
+                <Field label="Income (₹)" hint="Auto: KM × Rate − Bata">
                   <input readOnly style={inputStyle(true)} value={previewIncome ?? '—'} />
                 </Field>
               </>
@@ -874,31 +926,6 @@ const TripTab = ({ vehicleId, vehicleType, month, onDataChange }) => {
                 style={inputStyle(false)} {...field('otherExpense')} />
             </Field>
 
-            {/* ── Material (CFT) — optional ── */}
-            <div style={{
-              gridColumn: '1 / -1', paddingTop: 6, marginTop: 2,
-              borderTop: `1px dashed ${T.border}`,
-              display: 'flex', alignItems: 'baseline', gap: 8,
-            }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: T.violet, letterSpacing: '0.04em' }}>
-                MATERIAL (CFT)
-              </span>
-              <span style={{ fontSize: 11, color: T.textMuted }}>
-                Optional. Leave empty if no material is sold.
-              </span>
-            </div>
-
-            <Field label="Cubic Feet (cft)">
-              <input type="number" step="0.01" placeholder="e.g. 240"
-                style={inputStyle(false)} {...field('cubicFeet')} />
-            </Field>
-            <Field label={PRICE_PER_100_CFT ? 'Price per 100 cft (₹)' : 'Price per cft (₹)'}>
-              <input type="number" step="0.01" placeholder="e.g. 55"
-                style={inputStyle(false)} {...field('materialPricePerCft')} />
-            </Field>
-            <Field label="Material Amount (₹)" hint="Auto: CFT × Price">
-              <input readOnly style={inputStyle(true)} value={previewMaterial ?? '—'} />
-            </Field>
           </>}
 
           {/* ── Shared: Notes ── */}

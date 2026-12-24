@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, type FC, type CSSProperties } from 'react'
 import { getAllTrips, updateTrip, deleteTrip, getVehicles, addTrip } from '../../../services/Vehicleservice'
 import { getParties } from '../../../services/Parties.Service'
-import ExcelJS from 'exceljs'
 import { Toaster, toast } from 'sonner'
 import type {
     Vehicle,
@@ -21,38 +20,10 @@ import type {
     FieldProps,
     ModalProps,
 } from './AllTrips.types'
+import { T, alpha } from '../../../theme/tokens'
 
-/* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS  (identical to TripTab)
-───────────────────────────────────────────────────────────── */
-const T = {
-    navy: '#0f1629',
-    navyMid: '#1e2a45',
-    navyLight: '#2d3f5f',
-    blue: '#2563eb',
-    blueLight: '#eff6ff',
-    blueMid: '#bfdbfe',
-    amber: '#d97706',
-    amberLight: '#fffbeb',
-    amberMid: '#fde68a',
-    slate: '#64748b',
-    slateLight: '#f8fafc',
-    border: '#e2e8f0',
-    borderHover: '#cbd5e1',
-    white: '#ffffff',
-    textPrimary: '#0f172a',
-    textSecond: '#475569',
-    textMuted: '#94a3b8',
-    danger: '#dc2626',
-    dangerLight: '#fef2f2',
-    dangerBorder: '#fecaca',
-    success: '#16a34a',
-    successLight: '#f0fdf4',
-    warn: '#ea580c',
-    warnLight: '#fff7ed',
-    violet: '#7c3aed',
-    violetLight: '#f5f3ff',
-} as const
+const loadExcelJS = () => import('exceljs').then((m) => m.default)
+
 
 /* ─────────────────────────────────────────────────────────────
    CFT CONFIG — must match backend PRICE_PER_100_CFT
@@ -177,8 +148,8 @@ const inputStyle = (readOnly: boolean): CSSProperties => ({
 const StatPill: FC<StatPillProps> = ({ icon, label, value, accent, style: sx }) => (
     <div style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        padding: '10px 16px', borderRadius: 8, background: accent + '12',
-        border: `1px solid ${accent}30`, ...sx,
+        padding: '10px 16px', borderRadius: 8, background: alpha(accent, '12'),
+        border: `1px solid ${alpha(accent, '30')}`, ...sx,
     }}>
         <Icon name={icon} size={14} color={accent} />
         <span style={{ fontSize: 12, color: T.textMuted }}>{label}</span>
@@ -193,7 +164,7 @@ const Badge: FC<BadgeProps> = ({ label, tone = 'blue' }) => {
     const tones: Record<string, [string, string, string]> = {
         blue: [T.blueLight, T.blue, T.blueMid],
         amber: [T.amberLight, T.amber, T.amberMid],
-        violet: [T.violetLight, T.violet, '#ddd6fe'],
+        violet: [T.violetLight, T.violet, T.violetMid],
     }
     const [bg, color, border] = tones[tone] || tones.blue
     return (
@@ -267,10 +238,10 @@ const Btn: FC<BtnProps> = ({ onClick, disabled, variant = 'primary', size = 'md'
         fontFamily: 'inherit', opacity: disabled ? 0.6 : 1, ...sx,
     }
     const variants: Record<string, CSSProperties> = {
-        primary: { background: T.navy, color: T.white, borderColor: T.navy },
+        primary: { background: T.navy, color: '#fff', borderColor: T.navy },
         secondary: { background: T.white, color: T.textSecond, borderColor: T.border },
         danger: { background: T.dangerLight, color: T.danger, borderColor: T.dangerBorder },
-        dangerSolid: { background: T.danger, color: T.white, borderColor: T.danger },
+        dangerSolid: { background: T.danger, color: '#fff', borderColor: T.danger },
     }
     return (
         <button style={{ ...base, ...variants[variant] }} onClick={onClick} disabled={disabled}
@@ -571,6 +542,7 @@ const AllTrips: FC = () => {
     const handleExport = async () => {
         if (trips.length === 0) return
 
+        const ExcelJS = await loadExcelJS()
         const workbook = new ExcelJS.Workbook()
         workbook.creator = 'Vehicle Trips'
         workbook.created = new Date()
@@ -702,7 +674,14 @@ const AllTrips: FC = () => {
     const totalHours = useMemo(() => trips.reduce((s, t) => s + Number(t.hoursWorked || 0), 0), [trips])
 
     return (
-        <div style={{ fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif" }}>
+        <div className="ui-page legacy-page all-trips">
+            <div className="ui-page-header">
+                <div>
+                    <span className="ui-eyebrow">Operations</span>
+                    <h1 className="ui-page-header__title">Trips</h1>
+                    <p className="ui-page-header__subtitle">Every trip across the fleet — filter, review and export</p>
+                </div>
+            </div>
             <Toaster
                 position="bottom-right"
                 toastOptions={{
@@ -711,18 +690,12 @@ const AllTrips: FC = () => {
                         border: `1px solid ${T.border}`,
                         borderRadius: 10,
                         boxShadow: '0 12px 32px rgba(15,22,41,0.14)',
-                        fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif",
                         fontSize: 13,
                         color: T.textPrimary,
                         padding: '14px 16px',
                     },
                 }}
             />
-            <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        input:focus, select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
-      `}</style>
-
             {/* ── Error banner ── */}
             {error && (
                 <div style={{
@@ -792,7 +765,7 @@ const AllTrips: FC = () => {
                         <Icon name="refresh" size={13} color={T.textSecond} /> Clear
                     </Btn>
                     <Btn onClick={applyFilters}>
-                        <Icon name="filter" size={13} color={T.white} /> Apply
+                        <Icon name="filter" size={13} color="#fff" /> Apply
                     </Btn>
                 </div>
             </div>
@@ -856,9 +829,9 @@ const AllTrips: FC = () => {
                                         const isTonnage = lorry && (t.rateType === 'tonnage' || (!t.rateType && t.tonnage != null))
                                         return (
                                             <tr key={t.id}
-                                                style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
+                                                style={{ background: i % 2 === 0 ? T.white : alpha(T.slateLight, '80') }}
                                                 onMouseEnter={e => (e.currentTarget.style.background = T.blueLight)}
-                                                onMouseLeave={e => (e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80')}>
+                                                onMouseLeave={e => (e.currentTarget.style.background = i % 2 === 0 ? T.white : alpha(T.slateLight, '80'))}>
                                                 <td style={td()}>
                                                     {new Date(t.tripDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
                                                 </td>
@@ -1035,10 +1008,10 @@ const AllTrips: FC = () => {
                         {saving
                             ? <><div style={{
                                 width: 12, height: 12, border: `2px solid rgba(255,255,255,0.4)`,
-                                borderTopColor: T.white, borderRadius: '50%',
+                                borderTopColor: '#fff', borderRadius: '50%',
                                 animation: 'spin 0.7s linear infinite'
                             }} /> Saving…</>
-                            : <><Icon name="check" size={13} color={T.white} /> {editId ? 'Save Changes' : 'Add Trip'}</>
+                            : <><Icon name="check" size={13} color="#fff" /> {editId ? 'Save Changes' : 'Add Trip'}</>
                         }
                     </Btn>
                 </>}

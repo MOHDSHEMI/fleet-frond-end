@@ -1,36 +1,6 @@
 import React from 'react'
+import { T } from '../../../theme/tokens'
 
-/* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS  (identical to VehicleList / VehicleModal)
-───────────────────────────────────────────────────────────── */
-const T = {
-  navy: '#0f1629',
-  navyMid: '#1e2a45',
-  navyLight: '#2d3f5f',
-  blue: '#2563eb',
-  blueLight: '#eff6ff',
-  blueMid: '#bfdbfe',
-  amber: '#d97706',
-  amberLight: '#fffbeb',
-  amberMid: '#fde68a',
-  slate: '#64748b',
-  slateLight: '#f8fafc',
-  border: '#e2e8f0',
-  borderHover: '#cbd5e1',
-  white: '#ffffff',
-  textPrimary: '#0f172a',
-  textSecond: '#475569',
-  textMuted: '#94a3b8',
-  danger: '#dc2626',
-  dangerLight: '#fef2f2',
-  dangerBorder: '#fecaca',
-  success: '#16a34a',
-  successLight: '#f0fdf4',
-  warn: '#ea580c',
-  warnLight: '#fff7ed',
-  violet: '#7c3aed',
-  violetLight: '#f5f3ff',
-}
 
 /* ─────────────────────────────────────────────────────────────
    SVG ICONS  (identical set + a few additions for Parties)
@@ -318,7 +288,7 @@ const PartyModal = ({
                 display: 'flex', alignItems: 'center', gap: 8,
                 padding: '8px 20px', borderRadius: 7, border: 'none',
                 background: saving ? T.navyLight : accentColor,
-                color: T.white, fontSize: 13, fontWeight: 700,
+                color: '#fff', fontSize: 13, fontWeight: 700,
                 cursor: saving ? 'default' : 'pointer'
               }}>
               {saving ? (

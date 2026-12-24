@@ -1,28 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { getTyres, addTyre, updateTyre, deleteTyre, replaceTyre } from '../../../services/Vehicleservice'
+import { T, alpha } from '../../../theme/tokens'
 
-const T = {
-  navy:         '#0f1629',
-  navyMid:      '#1e2a45',
-  blue:         '#2563eb',
-  blueLight:    '#eff6ff',
-  blueMid:      '#bfdbfe',
-  slate:        '#64748b',
-  slateLight:   '#f8fafc',
-  border:       '#e2e8f0',
-  white:        '#ffffff',
-  textPrimary:  '#0f172a',
-  textSecond:   '#475569',
-  textMuted:    '#94a3b8',
-  danger:       '#dc2626',
-  dangerLight:  '#fef2f2',
-  dangerBorder: '#fecaca',
-  success:      '#16a34a',
-  successLight: '#f0fdf4',
-  successMid:   '#bbf7d0',
-  warn:         '#ea580c',
-  warnLight:    '#fff7ed',
-}
 
 const Icon = ({ name, size = 16, color = 'currentColor' }) => {
   const paths = {
@@ -77,9 +56,9 @@ const Btn = ({ onClick, disabled, variant = 'primary', size = 'md', children }) 
     fontFamily:'inherit', opacity: disabled ? 0.6 : 1,
   }
   const variants = {
-    primary:     { background:T.navy,        color:T.white,      borderColor:T.navy },
+    primary:     { background:T.navy,        color:'#fff',      borderColor:T.navy },
     secondary:   { background:T.white,       color:T.textSecond, borderColor:T.border },
-    dangerSolid: { background:T.danger,      color:T.white,      borderColor:T.danger },
+    dangerSolid: { background:T.danger,      color:'#fff',      borderColor:T.danger },
   }
   return (
     <button style={{ ...base, ...variants[variant] }} onClick={onClick} disabled={disabled}
@@ -123,7 +102,7 @@ const Modal = ({ visible, onClose, title, children, footer }) => {
 const StatPill = ({ icon, label, value, accent }) => (
   <div style={{ display:'flex', alignItems:'center', gap:8,
     padding:'10px 16px', borderRadius:8,
-    background:`${accent}12`, border:`1px solid ${accent}30` }}>
+    background:`${alpha(accent, '12')}`, border:`1px solid ${alpha(accent, '30')}` }}>
     <Icon name={icon} size={14} color={accent} />
     <span style={{ fontSize:12, color:T.textMuted }}>{label}</span>
     <span style={{ fontSize:13, fontWeight:700, color:T.textPrimary }}>{value}</span>
@@ -238,7 +217,7 @@ const Tyretab = ({ vehicleId,onDataChange }) => {
   }).length
 
   return (
-    <div style={{ fontFamily:"'Geist','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         input:focus, select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
@@ -266,7 +245,7 @@ const Tyretab = ({ vehicleId,onDataChange }) => {
           </span>
         </div>
         <Btn onClick={() => { setForm(EMPTY); setModal(true) }} disabled={atLimit}>
-          <Icon name="plus" size={13} color={T.white} /> Add tyre
+          <Icon name="plus" size={13} color="#fff" /> Add tyre
         </Btn>
       </div>
 
@@ -313,9 +292,9 @@ const Tyretab = ({ vehicleId,onDataChange }) => {
                     </tr>
                   ) : tyres.map((t, i) => (
                     <tr key={t.id}
-                      style={{ background: i % 2 === 0 ? T.white : `${T.slateLight}80`, opacity: t.isActive ? 1 : 0.55 }}
+                      style={{ background: i % 2 === 0 ? T.white : `${alpha(T.slateLight, '80')}`, opacity: t.isActive ? 1 : 0.55 }}
                       onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
-                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : `${T.slateLight}80`}>
+                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : `${alpha(T.slateLight, '80')}`}>
                       <td style={td()}>{t.brand || '—'}</td>
                       <td style={td(true)}>{t.serialNumber || '—'}</td>
                       <td style={td(true)}>
@@ -386,9 +365,9 @@ const Tyretab = ({ vehicleId,onDataChange }) => {
           <Btn onClick={handleAdd} disabled={saving}>
             {saving
               ? <><div style={{ width:12, height:12, border:`2px solid rgba(255,255,255,0.4)`,
-                  borderTopColor:T.white, borderRadius:'50%',
+                  borderTopColor:'#fff', borderRadius:'50%',
                   animation:'spin 0.7s linear infinite' }} /> Saving…</>
-              : <><Icon name="plus" size={13} color={T.white} /> Add tyre</>
+              : <><Icon name="plus" size={13} color="#fff" /> Add tyre</>
             }
           </Btn>
         </>}
@@ -426,9 +405,9 @@ const Tyretab = ({ vehicleId,onDataChange }) => {
           <Btn onClick={handleReplace} disabled={saving}>
             {saving
               ? <><div style={{ width:12, height:12, border:`2px solid rgba(255,255,255,0.4)`,
-                  borderTopColor:T.white, borderRadius:'50%',
+                  borderTopColor:'#fff', borderRadius:'50%',
                   animation:'spin 0.7s linear infinite' }} /> Saving…</>
-              : <><Icon name="check" size={13} color={T.white} /> Confirm replacement</>
+              : <><Icon name="check" size={13} color="#fff" /> Confirm replacement</>
             }
           </Btn>
         </>}

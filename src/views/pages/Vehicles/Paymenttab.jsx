@@ -1,39 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { getPayments, addPayment, deletePayment } from '../../../services/Vehicleservice'
+import { T, alpha } from '../../../theme/tokens'
 
-/* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS  (identical to VehicleDetail / TripTab)
-───────────────────────────────────────────────────────────── */
-const T = {
-  navy:         '#0f1629',
-  navyMid:      '#1e2a45',
-  navyLight:    '#2d3f5f',
-  blue:         '#2563eb',
-  blueLight:    '#eff6ff',
-  blueMid:      '#bfdbfe',
-  amber:        '#d97706',
-  amberLight:   '#fffbeb',
-  amberMid:     '#fde68a',
-  slate:        '#64748b',
-  slateLight:   '#f8fafc',
-  border:       '#e2e8f0',
-  borderHover:  '#cbd5e1',
-  white:        '#ffffff',
-  textPrimary:  '#0f172a',
-  textSecond:   '#475569',
-  textMuted:    '#94a3b8',
-  danger:       '#dc2626',
-  dangerLight:  '#fef2f2',
-  dangerBorder: '#fecaca',
-  success:      '#16a34a',
-  successLight: '#f0fdf4',
-  successMid:   '#bbf7d0',
-  warn:         '#ea580c',
-  warnLight:    '#fff7ed',
-  violet:       '#7c3aed',
-  violetLight:  '#f5f3ff',
-  violetMid:    '#ddd6fe',
-}
 
 /* ─────────────────────────────────────────────────────────────
    SVG ICONS
@@ -133,10 +101,10 @@ const Btn = ({ onClick, disabled, variant = 'primary', size = 'md', children }) 
     fontFamily: 'inherit', opacity: disabled ? 0.6 : 1,
   }
   const variants = {
-    primary:     { background: T.navy,        color: T.white,      borderColor: T.navy },
+    primary:     { background: T.navy,        color: '#fff',      borderColor: T.navy },
     secondary:   { background: T.white,       color: T.textSecond, borderColor: T.border },
     danger:      { background: T.dangerLight, color: T.danger,     borderColor: T.dangerBorder },
-    dangerSolid: { background: T.danger,      color: T.white,      borderColor: T.danger },
+    dangerSolid: { background: T.danger,      color: '#fff',      borderColor: T.danger },
   }
   return (
     <button style={{ ...base, ...variants[variant] }} onClick={onClick} disabled={disabled}
@@ -180,7 +148,7 @@ const Modal = ({ visible, onClose, title, children, footer }) => {
 const StatPill = ({ icon, label, value, accent }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 8,
     padding: '10px 16px', borderRadius: 8,
-    background: accent + '12', border: `1px solid ${accent}30` }}>
+    background: alpha(accent, '12'), border: `1px solid ${alpha(accent, '30')}` }}>
     <Icon name={icon} size={14} color={accent} />
     <span style={{ fontSize: 12, color: T.textMuted }}>{label}</span>
     <span style={{ fontSize: 13, fontWeight: 700, color: T.textPrimary }}>{value}</span>
@@ -280,7 +248,7 @@ const PaymentTab = ({ vehicleId, onDataChange }) => {
   const selectedMeta = PAYMENT_META[form.type] || PAYMENT_META.other_charge
 
   return (
-    <div style={{ fontFamily: "'Geist', 'DM Sans', system-ui, sans-serif" }}>
+    <div style={{ }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         input:focus, select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1) }
@@ -310,7 +278,7 @@ const PaymentTab = ({ vehicleId, onDataChange }) => {
           </span>
         </div>
         <Btn onClick={() => setModal(true)}>
-          <Icon name="plus" size={13} color={T.white} /> Add Payment
+          <Icon name="plus" size={13} color="#fff" /> Add Payment
         </Btn>
       </div>
 
@@ -349,9 +317,9 @@ const PaymentTab = ({ vehicleId, onDataChange }) => {
                     </tr>
                   ) : payments.map((p, i) => (
                     <tr key={p.id}
-                      style={{ background: i % 2 === 0 ? T.white : T.slateLight + '80' }}
+                      style={{ background: i % 2 === 0 ? T.white : alpha(T.slateLight, '80') }}
                       onMouseEnter={e => e.currentTarget.style.background = T.blueLight}
-                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : T.slateLight + '80'}>
+                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? T.white : alpha(T.slateLight, '80')}>
                       <td style={td(true)}>
                         {new Date(p.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
                       </td>
@@ -409,9 +377,9 @@ const PaymentTab = ({ vehicleId, onDataChange }) => {
           <Btn onClick={handleAdd} disabled={saving || !form.date || !form.amount}>
             {saving
               ? <><div style={{ width: 12, height: 12, border: `2px solid rgba(255,255,255,0.4)`,
-                  borderTopColor: T.white, borderRadius: '50%',
+                  borderTopColor: '#fff', borderRadius: '50%',
                   animation: 'spin 0.7s linear infinite' }} /> Saving…</>
-              : <><Icon name="plus" size={13} color={T.white} /> Add Payment</>
+              : <><Icon name="plus" size={13} color="#fff" /> Add Payment</>
             }
           </Btn>
         </>}

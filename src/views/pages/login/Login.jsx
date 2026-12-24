@@ -4,7 +4,7 @@ import CIcon from '@coreui/icons-react'
 import { cilEnvelopeClosed, cilLockLocked, cilLockUnlocked } from '@coreui/icons'
 import { useNavigate } from 'react-router-dom'
 import { loginUser } from '../../../services/authService'
-import logo from '../../../assets/images/sinan-logo.png'
+import logo from '../../../assets/brand/sinan-logo.png'
 import './Login.scss'
 
 const Login = () => {

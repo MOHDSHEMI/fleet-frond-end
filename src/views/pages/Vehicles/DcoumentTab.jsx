@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { getDocuments, uploadDocument, deleteDocument } from '../../../services/Vehicleservice'
+import { T, alpha } from '../../../theme/tokens'
 
 /* ─── PDF.js via CDN (loaded once) ─────────────────────────── */
 let pdfjsLib = null
@@ -19,17 +20,6 @@ const loadPdfJs = () =>
   })
 
 /* ─── Design tokens ─────────────────────────────────────────── */
-const T = {
-  navy:'#0f1629',navyMid:'#1e2a45',navyLight:'#2d3f5f',
-  blue:'#2563eb',blueLight:'#eff6ff',blueMid:'#bfdbfe',
-  amber:'#d97706',amberLight:'#fffbeb',amberMid:'#fde68a',
-  slate:'#64748b',slateLight:'#f8fafc',border:'#e2e8f0',
-  borderHover:'#cbd5e1',white:'#ffffff',textPrimary:'#0f172a',
-  textSecond:'#475569',textMuted:'#94a3b8',danger:'#dc2626',
-  dangerLight:'#fef2f2',dangerBorder:'#fecaca',success:'#16a34a',
-  successLight:'#f0fdf4',warn:'#ea580c',warnLight:'#fff7ed',
-  violet:'#7c3aed',violetLight:'#f5f3ff',
-}
 
 /* ─── Icons ─────────────────────────────────────────────────── */
 const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
@@ -62,14 +52,14 @@ const Icon = ({ name, size = 16, color = 'currentColor', style: sx }) => {
 
 /* ─── Categories ─────────────────────────────────────────────── */
 const CATEGORIES = [
-  { key:'insurance',        label:'Insurance',        color:'#1d4ed8', bg:'#dbeafe', border:'#bfdbfe' },
-  { key:'road_tax',         label:'Road Tax',         color:'#065f46', bg:'#d1fae5', border:'#6ee7b7' },
-  { key:'permit',           label:'Permit',           color:'#7c3aed', bg:'#ede9fe', border:'#c4b5fd' },
-  { key:'battery_warranty', label:'Battery Warranty', color:'#b45309', bg:'#fef3c7', border:'#fde68a' },
-  { key:'tyre_warranty',    label:'Tyre Warranty',    color:'#9f1239', bg:'#fce7f3', border:'#f9a8d4' },
-  { key:'trip_receipt',     label:'Trip Receipt',     color:'#0e7490', bg:'#cffafe', border:'#67e8f9' },
-  { key:'other',            label:'Other',            color:'#64748b', bg:'#f1f5f9', border:'#cbd5e1' },
-]
+  { key:'insurance',        label:'Insurance',        color:'#2563eb' },
+  { key:'road_tax',         label:'Road Tax',         color:'#059669' },
+  { key:'permit',           label:'Permit',           color:'#7c3aed' },
+  { key:'battery_warranty', label:'Battery Warranty', color:'#d97706' },
+  { key:'tyre_warranty',    label:'Tyre Warranty',    color:'#e11d48' },
+  { key:'trip_receipt',     label:'Trip Receipt',     color:'#0891b2' },
+  { key:'other',            label:'Other',            color:'#64748b' },
+].map((c) => ({ ...c, bg: alpha(c.color, '1a'), border: alpha(c.color, '4d') }))
 const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.key, c]))
 
 /* ─── Helpers ────────────────────────────────────────────────── */
@@ -110,11 +100,11 @@ const Btn = ({ onClick, disabled, variant='primary', size='md', children, style:
     fontFamily:'inherit', opacity: disabled ? 0.6 : 1, ...sx,
   }
   const variants = {
-    primary:     { background:T.navy,        color:T.white,      borderColor:T.navy },
+    primary:     { background:T.navy,        color:'#fff',      borderColor:T.navy },
     ghost:       { background:'transparent', color:T.textSecond, borderColor:'transparent' },
     secondary:   { background:T.white,       color:T.textSecond, borderColor:T.border },
     danger:      { background:T.dangerLight, color:T.danger,     borderColor:T.dangerBorder },
-    dangerSolid: { background:T.danger,      color:T.white,      borderColor:T.danger },
+    dangerSolid: { background:T.danger,      color:'#fff',      borderColor:T.danger },
   }
   return (
     <button style={{ ...base, ...variants[variant] }} onClick={onClick} disabled={disabled}
@@ -407,11 +397,11 @@ const DocumentViewerModal = ({ doc, onClose }) => {
         background:T.navy, borderBottom:`1px solid ${T.navyLight}`, flexShrink:0 }}>
         <span style={{ display:'inline-flex', alignItems:'center', gap:5,
           padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:700,
-          background: isPdf ? '#fee2e2' : T.blueLight,
+          background: isPdf ? T.dangerLight : T.blueLight,
           color:      isPdf ? T.danger  : T.blue }}>
           {isPdf ? 'PDF' : 'IMG'}
         </span>
-        <span style={{ fontSize:14, fontWeight:700, color:T.white, flex:1,
+        <span style={{ fontSize:14, fontWeight:700, color:'#fff', flex:1,
           overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
           {doc.label}
         </span>
@@ -455,7 +445,7 @@ const CatBadge = ({ catKey }) => {
 const FileBadge = ({ fileType }) => (
   <span style={{ display:'inline-flex', alignItems:'center',
     padding:'3px 9px', borderRadius:20, fontSize:11, fontWeight:700,
-    background: fileType==='pdf' ? '#fee2e2' : T.blueLight,
+    background: fileType==='pdf' ? T.dangerLight : T.blueLight,
     color:      fileType==='pdf' ? T.danger  : T.blue,
     border:     `1px solid ${fileType==='pdf' ? T.dangerBorder : T.blueMid}`,
     textTransform:'uppercase', letterSpacing:'0.05em' }}>
@@ -492,7 +482,7 @@ const DropZone = ({ file, onFile, disabled }) => {
           {preview
             ? <img src={preview} alt="preview" style={{ width:64, height:64, objectFit:'cover',
                 borderRadius:6, border:`1px solid ${T.border}` }} />
-            : <div style={{ width:48, height:48, borderRadius:8, background:'#fee2e2',
+            : <div style={{ width:48, height:48, borderRadius:8, background:T.dangerLight,
                 display:'flex', alignItems:'center', justifyContent:'center' }}>
                 <Icon name="file" size={22} color={T.danger} />
               </div>
@@ -609,7 +599,7 @@ const DocumentsTab = ({ vehicleId }) => {
   }, {})
 
   return (
-    <div style={{ fontFamily:"'Geist','DM Sans',system-ui,sans-serif" }}>
+    <div style={{ }}>
       <style>{`
         @keyframes spin    { to { transform: rotate(360deg) } }
         @keyframes modalIn { from { opacity:0; transform:scale(0.97) translateY(6px) } to { opacity:1; transform:none } }
@@ -626,8 +616,8 @@ const DocumentsTab = ({ vehicleId }) => {
           <Btn onClick={handleUpload} disabled={saving||!file||!category||!label.trim()}>
             {saving
               ? <><div style={{ width:12, height:12, border:'2px solid rgba(255,255,255,0.4)',
-                  borderTopColor:T.white, borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Uploading…</>
-              : <><Icon name="upload" size={13} color={T.white} /> Upload</>
+                  borderTopColor:'#fff', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} /> Uploading…</>
+              : <><Icon name="upload" size={13} color="#fff" /> Upload</>
             }
           </Btn>
         </>}>
@@ -699,7 +689,7 @@ const DocumentsTab = ({ vehicleId }) => {
           </span>
         </div>
         <Btn onClick={openModal}>
-          <Icon name="plus" size={13} color={T.white} /> Add record
+          <Icon name="plus" size={13} color="#fff" /> Add record
         </Btn>
       </div>
 
@@ -734,7 +724,7 @@ const DocumentsTab = ({ vehicleId }) => {
                   cursor:'pointer', transition:'all 0.12s' }}>
                 {c.label}
                 <span style={{ fontSize:10, fontWeight:700, padding:'1px 5px', borderRadius:99,
-                  background: active ? c.color+'22' : T.slateLight,
+                  background: active ? alpha(c.color, '22') : T.slateLight,
                   color:      active ? c.color       : T.textMuted }}>
                   {counts[c.key]}
                 </span>
@@ -778,9 +768,9 @@ const DocumentsTab = ({ vehicleId }) => {
                   </tr>
                 ) : filtered.map((doc, i) => (
                   <tr key={doc.id}
-                    style={{ background: i%2===0 ? T.white : T.slateLight+'80' }}
+                    style={{ background: i%2===0 ? T.white : alpha(T.slateLight, '80') }}
                     onMouseEnter={e => e.currentTarget.style.background=T.blueLight}
-                    onMouseLeave={e => e.currentTarget.style.background=i%2===0?T.white:T.slateLight+'80'}>
+                    onMouseLeave={e => e.currentTarget.style.background=i%2===0?T.white:alpha(T.slateLight, '80')}>
                     <td style={tdStyle(true)}>{fmtDate(doc.uploadedAt)}</td>
                     <td style={tdStyle()}><CatBadge catKey={doc.category} /></td>
                     <td style={tdStyle()}>

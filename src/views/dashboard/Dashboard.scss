@@ -1,0 +1,98 @@
+// Dashboard — page layout on top of the shared ui kit.
+
+.st-dashboard {
+  // Series palette used by CProgress in the trend footer
+  --cui-success: 37, 99, 235;     // Income  – blue
+  --cui-success-rgb: 37, 99, 235;
+  --cui-info: 8, 145, 178;        // Expense – cyan
+  --cui-info-rgb: 8, 145, 178;
+  --cui-warning: 5, 150, 105;     // Profit+ – emerald
+  --cui-warning-rgb: 5, 150, 105;
+  --cui-danger: 220, 38, 38;      // Profit- – red
+  --cui-danger-rgb: 220, 38, 38;
+
+  // Stat widgets: softer corners + depth
+  .st-widgets .card {
+    overflow: hidden;
+    border-radius: var(--ui-radius-lg);
+    box-shadow: 0 10px 24px -12px rgba(15, 23, 42, .35);
+    transition: transform .2s var(--ui-ease), box-shadow .2s var(--ui-ease);
+
+    &:hover {
+      box-shadow: 0 18px 32px -14px rgba(15, 23, 42, .45);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.st-month {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+
+  > span {
+    font-size: .6875rem;
+    font-weight: 600;
+    color: var(--ui-text-3);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  .ui-input { min-width: 11rem; }
+}
+
+.st-trend {
+  &__range { margin-top: .25rem; font-size: .8125rem; }
+
+  .ui-card__body { padding-top: 0; }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ui-border);
+    background: var(--ui-surface-2);
+  }
+}
+
+.st-stat {
+  padding: 1rem 1.25rem 1.125rem;
+
+  & + & { border-left: 1px solid var(--ui-border); }
+
+  &__label {
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--ui-text-2);
+  }
+
+  &__value {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-top: .25rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--ui-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__pct {
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--ui-text-3);
+  }
+
+  .progress { background: var(--ui-surface-3); }
+}
+
+@media (max-width: 767.98px) {
+  .st-trend__stats { grid-template-columns: minmax(0, 1fr); }
+  .st-stat + .st-stat { border-top: 1px solid var(--ui-border); border-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .st-dashboard .ui-page-header__actions,
+  .st-month,
+  .st-month .ui-input { width: 100%; }
+}
